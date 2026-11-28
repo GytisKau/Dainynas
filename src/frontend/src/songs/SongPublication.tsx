@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import RowActions, { type RowAction } from '../components/RowActions'
-import { useToast } from '../components/useToast'
-import { songStatusLabels, type SongDetails } from './types'
 import { Link, useLocation, useNavigate } from 'react-router'
+import RowActions, { type RowAction } from '../components/RowActions'
 import DeleteSongDialog from './DeleteSongDialog'
 import SongFormDialog from './SongFormDialog'
+import { songStatusLabels, type SongDetails } from './types'
+import { useSongPublication } from './useSongPublication'
 
 type Props = {
   song: SongDetails
@@ -12,119 +12,15 @@ type Props = {
   onSongChanged: (updated: SongDetails) => void
 }
 
-type Action = 'submit' | 'unpublish'
-
-const conflictMessages: Record<string, string> = {
-  'Only drafts can be submitted.':
-    'Peržiūrai galima pateikti tik juodraštį.',
-  'Song has no valid performer.':
-    'Dainai reikia priskirti pateikėją.',
-  'Publish the performer before submitting this song.':
-    'Pirmiausia turi būti paskelbtas pateikėjas. Jo profilį gali atidaryti kortelėje „Apie pateikėją“.',
-  'A moderation request already exists.':
-    'Ši daina jau turi nagrinėjamą prašymą.',
-  'Only published songs can be unpublished.':
-    'Paskelbimą galima atšaukti tik paskelbtai dainai.',
-  'Resolve the pending moderation request first.':
-    'Pirmiausia moderatorius turi išnagrinėti esamą dainos prašymą.',
-  'Cannot unpublish a song used by a public album.':
-    'Ši daina įtraukta į paskelbtą albumą, todėl jos paskelbimo atšaukti negalima.',
-}
-
 export default function SongPublication({
   song: current, token, onSongChanged,
 }: Props) {
-  const [editing, setEditing] = useState(false)
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
-  const [needsRefresh, setNeedsRefresh] = useState(false)
-  const notify = useToast()
 
-  async function refreshSong() {
-    const response = await fetch(`/api/Songs/${encodeURIComponent(String(current.id))}`, {
-      headers: {
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    })
-
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-    const updated: SongDetails = await response.json()
-    onSongChanged(updated)
-    setNeedsRefresh(false)
-  }
-
-  async function retryRefresh() {
-    if (busy) return
-    setBusy(true)
-
-    try {
-      await refreshSong()
-    } catch {
-      notify('error', 'Dainos būsenos įkelti nepavyko. Patikrink ryšį.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function publish(action: Action) {
-    const link = current.links[action]
-    if (!token || !link || busy || needsRefresh) return
-
-    setBusy(true)
-
-    try {
-      const response = await fetch(link.href, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      const expected = action === 'submit' ? 202 : 204
-      if (response.status !== expected) {
-        switch (response.status) {
-          case 401:
-            throw new Error('Sesija baigėsi. Prisijunk iš naujo.')
-          case 403:
-            throw new Error('Neturi teisės keisti šios dainos paskelbimo būsenos.')
-          case 404:
-            throw new Error('Daina nerasta.')
-          case 409: {
-            const problem = await response.json().catch(() => null)
-            throw new Error(
-              conflictMessages[problem?.message] ??
-              'Dabartinė dainos būsena neleidžia atlikti šio veiksmo.',
-            )
-          }
-          default:
-            throw new Error(`Dainos būsenos pakeisti nepavyko (HTTP ${response.status}).`)
-        }
-      }
-
-      notify('success', action === 'submit'
-        ? 'Daina pateikta moderatoriui peržiūrėti.'
-        : 'Dainos paskelbimas atšauktas. Ji vėl yra juodraštis.')
-
-      // POST jau pavyko. Jei GET nepavyktų, kartosime tik būsenos nuskaitymą.
-      setNeedsRefresh(true)
-      try {
-        await refreshSong()
-      } catch {
-        return
-      }
-    } catch (error) {
-      if (error instanceof TypeError) {
-        setNeedsRefresh(true)
-        notify('error', 'Negautas serverio atsakymas. Atnaujink dainos būseną.')
-      } else {
-        notify('error', error instanceof Error ? error.message : 'Veiksmas nepavyko.')
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { busy, needsRefresh, publish, refreshSong } =
+    useSongPublication(current, token, onSongChanged)
 
   const actions: RowAction[] = []
 
@@ -134,7 +30,7 @@ export default function SongPublication({
       label: current.publicationStatus === 'Published'
         ? 'Siūlyti pakeitimus'
         : 'Redaguoti dainą',
-      onSelect: () => setEditing(true),
+      onSelect: () => setDialog('edit')
     })
   }
 
@@ -158,7 +54,7 @@ export default function SongPublication({
     actions.push({
       icon: 'delete',
       label: 'Pašalinti dainą',
-      onSelect: () => setConfirmingDelete(true),
+      onSelect: () => setDialog('delete')
     })
   }
 
@@ -177,7 +73,7 @@ export default function SongPublication({
           ) : (
             <button
               type="button"
-              onClick={() => void retryRefresh()}
+              onClick={() => void refreshSong()}
               className="cursor-pointer text-accent underline underline-offset-4"
             >
               Atnaujinti dainos būseną
@@ -222,25 +118,24 @@ export default function SongPublication({
         </p>
       )}
 
-      {editing && token && (
+      {dialog === 'edit' && token && (
         <SongFormDialog
           song={current}
           token={token}
-          onClose={() => setEditing(false)}
+          onClose={() => setDialog(null)}
           onSaved={() => {
-            setEditing(false)
-            setNeedsRefresh(true)
-            void retryRefresh()
+            setDialog(null)
+            void refreshSong()
           }}
         />
       )}
 
-      {confirmingDelete && token && current.links.delete && (
+      {dialog === 'delete' && token && current.links.delete && (
         <DeleteSongDialog
           title={current.title}
           href={current.links.delete.href}
           token={token}
-          onClose={() => setConfirmingDelete(false)}
+          onClose={() => setDialog(null)}
           onDeleted={() => {
             const search = location.state?.catalogSearch
             void navigate(

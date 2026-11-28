@@ -1,3 +1,7 @@
+import type { SongDetails } from './types'
+
+export type SongPublicationAction = 'submit' | 'unpublish'
+
 type SongInput = {
   title: string
   performerId: number
@@ -58,5 +62,70 @@ export async function saveSong(
     }
     default:
       throw new Error(`Dainos išsaugoti nepavyko (HTTP ${response.status}).`)
+  }
+}
+
+const publicationConflictMessages: Record<string, string> = {
+  'Only drafts can be submitted.':
+    'Peržiūrai galima pateikti tik juodraštį.',
+  'Song has no valid performer.':
+    'Dainai reikia priskirti pateikėją.',
+  'Publish the performer before submitting this song.':
+    'Pirmiausia turi būti paskelbtas pateikėjas. Jo profilį gali atidaryti kortelėje „Apie pateikėją“.',
+  'A moderation request already exists.':
+    'Ši daina jau turi nagrinėjamą prašymą.',
+  'Only published songs can be unpublished.':
+    'Paskelbimą galima atšaukti tik paskelbtai dainai.',
+  'Resolve the pending moderation request first.':
+    'Pirmiausia moderatorius turi išnagrinėti esamą dainos prašymą.',
+  'Cannot unpublish a song used by a public album.':
+    'Ši daina įtraukta į paskelbtą albumą, todėl jos paskelbimo atšaukti negalima.',
+}
+
+export async function getSongDetails(
+  id: SongDetails['id'],
+  token?: string,
+): Promise<SongDetails> {
+  const response = await fetch(`/api/Songs/${encodeURIComponent(String(id))}`, {
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+  return response.json()
+}
+
+export async function changeSongPublication(
+  href: string,
+  action: SongPublicationAction,
+  token: string,
+): Promise<void> {
+  const response = await fetch(href, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+
+  const expectedStatus = action === 'submit' ? 202 : 204
+  if (response.status === expectedStatus) return
+
+  switch (response.status) {
+    case 401:
+      throw new Error('Sesija baigėsi. Prisijunk iš naujo.')
+    case 403:
+      throw new Error('Neturi teisės keisti šios dainos paskelbimo būsenos.')
+    case 404:
+      throw new Error('Daina nerasta.')
+    case 409: {
+      const problem = await response.json().catch(() => null)
+      throw new Error(
+        publicationConflictMessages[problem?.message] ??
+        'Dabartinė dainos būsena neleidžia atlikti šio veiksmo.',
+      )
+    }
+    default:
+      throw new Error(`Dainos būsenos pakeisti nepavyko (HTTP ${response.status}).`)
   }
 }
