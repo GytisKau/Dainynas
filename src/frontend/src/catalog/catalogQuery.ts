@@ -14,30 +14,42 @@ function isInt32(value: string) {
   return number >= -2147483648 && number <= 2147483647
 }
 
-export function parseCatalogQuery(
-  params: URLSearchParams, 
-  allowedKeys: ReadonlySet<string> = allowed
-): ParsedQuery {
+export function validateCatalogParams(
+  params: URLSearchParams,
+  allowedKeys: ReadonlySet<string>,
+): string | null {
   const seen = new Set<string>()
 
   for (const [key, value] of params) {
     if (!allowedKeys.has(key)) {
-      return { ok: false, message: `Nežinomas katalogo parametras „${key}“.` }
+      return `Nežinomas katalogo parametras „${key}“.`
     }
 
     if (seen.has(key)) {
-      return { ok: false, message: `Parametras „${key}“ nuorodoje pakartotas.` }
+      return `Parametras „${key}“ nuorodoje pakartotas.`
     }
     seen.add(key)
 
     if (key !== 'title' && !isInt32(value)) {
-      return { ok: false, message: `Parametro „${key}“ reikšmė turi būti sveikasis skaičius.` }
+      return `Parametro „${key}“ reikšmė turi būti sveikasis skaičius.`
     }
 
     if ((key === 'page' || key === 'pageSize') && Number(value) < 1) {
-      return { ok: false, message: `Parametro „${key}“ reikšmė turi būti bent 1.` }
+      return `Parametro „${key}“ reikšmė turi būti bent 1.`
     }
   }
+
+  return null
+}
+
+export function parseCatalogQuery(
+  params: URLSearchParams, 
+  allowedKeys: ReadonlySet<string> = allowed
+): ParsedQuery {
+  const message = validateCatalogParams(params, allowedKeys)
+  
+  if (message !== null) 
+    return { ok: false, message }
 
   return {
     ok: true,
