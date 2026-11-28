@@ -1,17 +1,10 @@
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import CatalogViewNavigation from '../../catalog/CatalogViewNavigation'
 import { readSongCatalogQuery, toCatalogParams } from '../../catalog/catalogQuery'
-import Pagination from '../../catalog/Pagination'
-import SongList from '../SongList'
-import SongSearchForm from './SongSearchForm'
-import { useCatalogResults } from '../../catalog/useCatalogResults'
 import { useState } from 'react'
 import CreateSongDialog from '../CreateSongDialog'
-import SongFormDialog from '../SongFormDialog'
-import RowActions, { type RowAction } from '../../components/RowActions'
-import DeleteSongDialog from '../DeleteSongDialog'
-import { songStatusLabels, type SongDetails } from '../types'
-import type { SongFilters, SongPage, SongSearch } from './types'
+import type { SongSearch } from './types'
+import SongCatalogResults from './SongCatalogResults'
 
 
 export default function SongCatalogPage({ token }: { token?: string }) {
@@ -75,7 +68,7 @@ export default function SongCatalogPage({ token }: { token?: string }) {
               .
             </p>
           ) : (
-            <CatalogResults
+            <SongCatalogResults
               key={parsed.mine ? 'mine' : 'public'}
               mine={parsed.mine}
               token={parsed.mine ? token : undefined}
@@ -87,182 +80,5 @@ export default function SongCatalogPage({ token }: { token?: string }) {
         </>
       )}
     </main>
-  )
-}
-
-type SelectedSong = {
-  mode: 'edit' | 'delete'
-  song: SongDetails
-}
-
-type ResultsProps = {
-  mine: boolean
-  token?: string
-  search: SongSearch
-  revision: number
-  onNavigate: (next: SongSearch) => void
-}
-
-function CatalogResults({ mine, token, search, revision, onNavigate }: ResultsProps) {
-  const location = useLocation()
-  const query = toCatalogParams(search).toString()
-  const endpoint = mine ? '/api/Songs/mine' : '/api/Songs'
-  const url = query ? `${endpoint}?${query}` : endpoint
-  const [selected, setSelected] = useState<SelectedSong | null>(null)
-
-  const { catalog, showLoading, retry } =
-    useCatalogResults<SongPage<SongDetails>>(url, token, revision)
-
-  const { data, status } = catalog
-
-  function handleSearch(filters: SongFilters) {
-    const next = { ...search, ...filters, page: 1 }
-
-    if (toCatalogParams(next).toString() === query) {
-      retry()
-    } else {
-      onNavigate(next)
-    }
-  }
-
-  function renderSongActions(song: SongDetails) {
-    const actions: RowAction[] = []
-
-    if (song.links.update) {
-      actions.push({
-        icon: 'edit',
-        label: song.publicationStatus === 'Published'
-          ? 'Siūlyti pakeitimus'
-          : 'Redaguoti dainą',
-        onSelect: () => setSelected({ mode: 'edit', song }),
-      })
-    }
-
-    if (song.links.delete) {
-      actions.push({
-        icon: 'delete',
-        label: 'Pašalinti dainą',
-        onSelect: () => setSelected({ mode: 'delete', song }),
-      })
-    }
-
-    if (actions.length === 0) return null
-
-    return (
-      <RowActions
-        label={`Dainos „${song.title}“ veiksmai`}
-        actions={actions}
-        disabled={status === 'loading'}
-      />
-    )
-  }
-
-  function handleDeleted() {
-    setSelected(null)
-
-    if (data?.items.length === 1 && search.page > 1) {
-      onNavigate({ ...search, page: search.page - 1 })
-    } else {
-      retry()
-    }
-  }
-
-  let statusText = ''
-
-  if (showLoading) {
-    statusText = data ? 'Atnaujinamas sąrašas…' : 'Įkeliamos dainos…'
-  } else if (data?.items.length) {
-    statusText = mine
-      ? `Tavo dainų: ${data.totalItems}`
-      : `Rasta dainų: ${data.totalItems}`
-  } else if (data && Number(data.page) > 1) {
-    statusText = 'Šiame puslapyje dainų nėra.'
-  } else if (data) {
-    statusText = mine ? 'Dar nesukūrei nė vienos dainos.' : 'Dainų pagal šią paiešką nerasta.'
-  }
-
-  return (
-    <>
-      {!mine && (
-        <SongSearchForm
-          initialFilters={{
-            title: search.title,
-            year: search.year,
-            performerId: search.performerId,
-          }}
-          activeFilterCount={[search.year, search.performerId].filter(Boolean).length}
-          onSearch={handleSearch}
-        />
-      )}
-
-      {status === 'error' ? (
-        <div className="my-3">
-          <p role="alert">{catalog.message}</p>
-          <button
-            type="button"
-            onClick={retry}
-            className="mt-2 cursor-pointer text-accent underline"
-          >
-            Bandyti dar kartą
-          </button>
-        </div>
-      ) : (
-        <p role="status" className="my-3 min-h-6 text-sm text-muted">
-          {statusText}
-        </p>
-      )}
-
-      {data && data.items.length > 0 && (
-        <SongList
-          songs={data.items}
-          loading={status === 'loading'}
-          catalogSearch={location.search}
-          getStatusLabel={mine
-            ? (song) => songStatusLabels[song.publicationStatus]
-            : undefined}
-          renderAction={mine && token ? renderSongActions : undefined}
-        />
-      )}
-
-      {data && (
-        <Pagination
-          page={Number(data.page)}
-          totalPages={Number(data.totalPages)}
-          onPageChange={(page) => onNavigate({ ...search, page })}
-        />
-      )}
-
-      {data && data.items.length === 0 && Number(data.page) > 1 && (
-        <button
-          type="button"
-          onClick={() => onNavigate({ ...search, page: 1 })}
-          className="cursor-pointer text-accent underline"
-        >
-          Grįžti į pirmą puslapį
-        </button>
-      )}
-
-      {selected?.mode === 'edit' && token && (
-        <SongFormDialog
-          song={selected.song}
-          token={token}
-          onClose={() => setSelected(null)}
-          onSaved={() => {
-            setSelected(null)
-            retry()
-          }}
-        />
-      )}
-
-      {selected?.mode === 'delete' && token && selected.song.links.delete && (
-        <DeleteSongDialog
-          title={selected.song.title}
-          href={selected.song.links.delete.href}
-          token={token}
-          onClose={() => setSelected(null)}
-          onDeleted={handleDeleted}
-        />
-      )}
-    </>
   )
 }
