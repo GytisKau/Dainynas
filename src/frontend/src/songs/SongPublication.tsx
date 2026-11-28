@@ -3,8 +3,8 @@ import RowActions, { type RowAction } from '../components/RowActions'
 import { useToast } from '../components/useToast'
 import { songStatusLabels, type SongDetails } from './types'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { SongFormDialog } from './CreateSongDialog'
 import DeleteSongDialog from './DeleteSongDialog'
+import SongFormDialog from './SongFormDialog'
 
 type Props = {
   song: SongDetails

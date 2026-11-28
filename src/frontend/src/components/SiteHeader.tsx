@@ -64,7 +64,7 @@ export default function SiteHeader({
 
   return (
     <header className="border-b border-line bg-chrome" onKeyDown={handleKeyDown}>
-      <div className="mx-auto grid w-full max-w-308 grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-2 md:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid w-full max-w-308 grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-2 sm:grid-cols-[1fr_auto_1fr]">
         <Link
           to="/"
           onClick={() => setMenuOpen(false)}
@@ -80,7 +80,7 @@ export default function SiteHeader({
           aria-expanded={menuOpen}
           aria-controls="site-navigation"
           onClick={() => setMenuOpen((open) => !open)}
-          className="grid size-11 place-items-center rounded-lg text-ink hover:bg-hover md:hidden"
+          className="grid size-11 place-items-center rounded-lg text-ink hover:bg-hover sm:hidden"
         >
           <Icon path={menuOpen ? 'M6 6l12 12 M18 6 6 18' : 'M3 6h18 M3 12h18 M3 18h18'} />
         </button>
@@ -88,11 +88,11 @@ export default function SiteHeader({
         <nav
           id="site-navigation"
           aria-label="Pagrindinė navigacija"
-          className={`col-span-2 py-2 md:col-span-1 md:col-start-2 md:block md:py-0 ${
+          className={`col-span-2 py-2 sm:col-span-1 sm:col-start-2 sm:block sm:py-0 ${
             menuOpen ? 'block' : 'hidden'
           }`}
         >
-          <ul className="flex flex-col gap-1 md:flex-row md:rounded-xl md:bg-page md:p-1">
+          <ul className="flex flex-col gap-1 sm:flex-row sm:rounded-xl sm:bg-page sm:p-1">
             {sections.map(({ label, to, detailPath, icon }) => {
               const currentPage = pathname === to
               const active = currentPage || pathname.startsWith(detailPath)
@@ -119,7 +119,7 @@ export default function SiteHeader({
         </nav>
 
         <div
-          className={`col-span-2 pb-2 md:col-span-1 md:col-start-3 md:row-start-1 md:block md:justify-self-end md:pb-0 ${
+          className={`col-span-2 pb-2 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:block sm:justify-self-end sm:pb-0 ${
             menuOpen ? 'block' : 'hidden'
           }`}
         >

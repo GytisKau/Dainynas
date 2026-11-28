@@ -1,3 +1,5 @@
+import type { PerformerOption } from "./types"
+
 type DeleteResult = 'deleted' | 'already-missing'
 
 export async function removePerformer(
@@ -85,4 +87,26 @@ export async function changePerformerPublication(
     fallback[response.status] ||
     `Publikavimo veiksmas nepavyko (HTTP ${response.status}).`,
   )
+}
+
+export async function createPerformer(name: string, token: string): Promise<PerformerOption> {
+  const response = await fetch('/api/Performers', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  })
+
+  if (response.status === 201) return response.json()
+
+  switch (response.status) {
+    case 400:
+      throw new Error('Patikrink pateikėjo vardą. Galima įvesti iki 200 simbolių.')
+    case 401:
+      throw new Error('Sesija baigėsi. Prisijunk iš naujo.')
+    default:
+      throw new Error(`Pateikėjo sukurti nepavyko (HTTP ${response.status}).`)
+  }
 }
