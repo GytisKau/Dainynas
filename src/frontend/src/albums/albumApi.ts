@@ -134,3 +134,32 @@ export async function deleteAlbum(href: string, token: string) {
       throw new Error(`Albumo pašalinti nepavyko (HTTP ${response.status}).`)
   }
 }
+
+export async function changeAlbumSong(
+  albumId: Album['id'],
+  songId: Album['songs'][number]['id'],
+  add: boolean,
+  token: string,
+): Promise<Album> {
+  const response = await fetch(`/api/Albums/${albumId}/songs/${songId}`, {
+    method: add ? 'PUT' : 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+
+  if (response.ok) return response.json()
+
+  switch (response.status) {
+    case 400:
+      throw new Error('Daina nebepasiekiama. Atnaujink dainų sąrašą.')
+    case 401:
+      throw new Error('Sesija baigėsi. Prisijunk iš naujo.')
+    case 403:
+      throw new Error('Neturi teisės keisti šio albumo.')
+    case 404:
+      throw new Error('Albumas nerastas.')
+    case 409:
+      throw new Error('Albumo būsena pasikeitė. Atnaujink puslapį.')
+    default:
+      throw new Error(`Albumo atnaujinti nepavyko (HTTP ${response.status}).`)
+  }
+}
