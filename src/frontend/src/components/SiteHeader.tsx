@@ -23,6 +23,13 @@ const sections = [
   },
 ]
 
+const moderationSection = {
+  label: 'Moderavimas',
+  to: '/moderavimas',
+  detailPath: '/moderavimas/',
+  icon: 'M4 4h16v16H4z M8 12l3 3 5-6',
+}
+
 function Icon({ path }: { path: string }) {
   return (
     <svg
@@ -41,16 +48,19 @@ function Icon({ path }: { path: string }) {
 }
 
 type SiteHeaderProps = {
+  canModerate: boolean
   signedIn: boolean
   loggingOut: boolean
   onLogout: () => Promise<void>
 }
 
 export default function SiteHeader({
+  canModerate,
   signedIn,
   loggingOut,
   onLogout,
 }: SiteHeaderProps) {
+  const visibleSections = canModerate ? [...sections, moderationSection] : sections
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -92,8 +102,8 @@ export default function SiteHeader({
             menuOpen ? 'block' : 'hidden'
           }`}
         >
-          <ul className="flex flex-col gap-1 sm:flex-row sm:rounded-xl sm:bg-page sm:p-1">
-            {sections.map(({ label, to, detailPath, icon }) => {
+          <ul className={`flex flex-col gap-1 sm:flex-row sm:rounded-xl sm:bg-page sm:p-1 ${canModerate ? 'sm:max-md:[&_svg]:hidden' : ''}`}>
+            {visibleSections.map(({ label, to, detailPath, icon }) => {
               const currentPage = pathname === to
               const active = currentPage || pathname.startsWith(detailPath)
 

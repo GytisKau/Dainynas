@@ -12,8 +12,13 @@ import PerformerCatalogPage from './performers/catalog/PerformerCatalogPage'
 import PerformerProfilePage from './performers/PerformerProfilePage'
 import AlbumCatalogPage from './albums/catalog/AlbumCatalogPage'
 
+import ModerationPage from './moderation/ModerationPage'
+import ModerationRequestPage from './moderation/ModerationRequestPage'
+
 export default function App() {
   const { session, saveSession, logout, loggingOut, message, restoreFailed, restoring } = useAuthSession()
+
+  const canModerate = session?.role === 'Moderator' || session?.role === 'Admin'
 
   if (restoring) {
     return (
@@ -41,6 +46,7 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-page font-sans text-ink">
       <SiteHeader 
+        canModerate={canModerate}
         signedIn={session !== null}
         loggingOut={loggingOut}
         onLogout={logout}
@@ -84,6 +90,15 @@ export default function App() {
         <Route
           path="/albumai/:albumId"
           element={<AlbumPage token={session?.token} />}
+        />
+
+        <Route path="/moderavimas" element={canModerate
+          ? <ModerationPage token={session.token} />
+          : <Navigate to={session ? '/' : '/prisijungti'} replace />}
+        />
+        <Route path="/moderavimas/:requestId" element={canModerate
+          ? <ModerationRequestPage token={session.token} />
+          : <Navigate to={session ? '/' : '/prisijungti'} replace />}
         />
 
         {/* Autentifikacija */}
