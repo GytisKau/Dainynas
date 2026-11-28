@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import RowActions, { type RowAction } from '../components/RowActions'
-import { useToast } from '../components/useToast'
-import { changePerformerPublication } from './performerApi'
-import type { EditablePerformer } from './PerformerDialog'
+import RowActions, { type RowAction } from '../../components/RowActions'
+import { useToast } from '../../components/useToast'
+import { changePerformerPublication } from '../performerApi'
+import type { EditablePerformer } from '../PerformerDialog'
 
 type Props = {
   performer: EditablePerformer

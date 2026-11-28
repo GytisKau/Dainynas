@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import AlbumActions from './AlbumActions'
-import AlbumStatus from './AlbumStatus'
-import { useAlbumPublication } from './useAlbumPublication'
-import type { Album } from './types'
+import AlbumActions from '../AlbumActions'
+import AlbumStatus from '../AlbumStatus'
+import { useAlbumPublication } from '../useAlbumPublication'
+import type { Album } from '../types'
 
 type AlbumCatalogRowProps = {
   album: Album

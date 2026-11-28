@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import RowActions, { type RowAction } from '../components/RowActions'
-import { useToast } from '../components/useToast'
+import RowActions, { type RowAction } from '../../components/RowActions'
+import { useToast } from '../../components/useToast'
 import CommentForm from './CommentForm'
-import type { SongComment } from './types'
-import DeleteDialog from '../components/DeleteDialog'
+import type { SongComment } from '../types'
+import DeleteDialog from '../../components/DeleteDialog'
 
 type Props = {
   comment: SongComment

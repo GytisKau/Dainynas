@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import MyPerformerResults from './MyPerformerResults'
-import PerformerDialog from './PerformerDialog'
+import PerformerDialog from '../PerformerDialog'
 import PerformerSearchForm from './PerformerSearchForm'
 import PublicPerformerResults from './PublicPerformerResults'
 import { readSearch, type Search } from './performerQuery'
-import CatalogViewNavigation from '../catalog/CatalogViewNavigation'
+import CatalogViewNavigation from '../../catalog/CatalogViewNavigation'
 
 export default function PerformerCatalogPage({ token }: { token: string | null }) {
   const [params, setParams] = useSearchParams()

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import SongFormDialog from './SongFormDialog'
-import { primaryButton } from './songFormStyles'
+import SongFormDialog from '../SongFormDialog'
+import { primaryButton } from '../songFormStyles'
 
 type Props = {
   token: string

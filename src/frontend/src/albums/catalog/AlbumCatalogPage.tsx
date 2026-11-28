@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import CatalogViewNavigation from '../catalog/CatalogViewNavigation'
+import CatalogViewNavigation from '../../catalog/CatalogViewNavigation'
 import AlbumCatalogResults from './AlbumCatalogResults'
-import CreateAlbumDialog from './CreateAlbumDialog'
+import CreateAlbumDialog from '../CreateAlbumDialog'
 import { readAlbumQuery, toAlbumParams, type AlbumSearch } from './albumQuery'
 
 export default function AlbumCatalogPage({ token }: { token?: string }) {

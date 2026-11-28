@@ -1,11 +1,11 @@
 import { useState } from "react"
-import type { Album, AlbumSong } from "./types"
-import { useAlbumPublication } from "./useAlbumPublication"
-import { useToast } from "../components/useToast"
-import AlbumStatus from "./AlbumStatus"
-import AlbumActions from "./AlbumActions"
+import type { Album, AlbumSong } from "../types"
+import { useAlbumPublication } from "../useAlbumPublication"
+import { useToast } from "../../components/useToast"
+import AlbumStatus from "../AlbumStatus"
+import AlbumActions from "../AlbumActions"
 import AlbumSongPicker from "./AlbumSongPicker"
-import { changeAlbumSong, saveAlbum } from "./albumApi"
+import { changeAlbumSong, saveAlbum } from "../albumApi"
 import AlbumSongList from "./AlbumSongList"
 
 const cardClass = 'min-w-0 rounded-xl border border-line bg-surface p-5 md:p-6'

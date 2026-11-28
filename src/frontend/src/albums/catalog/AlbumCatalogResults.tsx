@@ -1,9 +1,9 @@
-import { useLocation } from "react-router"
-import Pagination from "../catalog/Pagination"
-import { useCatalogResults } from "../catalog/useCatalogResults"
-import AlbumCatalogRow from "./AlbumCatalogRow"
-import type { AlbumPageData } from "./types"
 import type { SubmitEvent } from "react"
+import { useLocation } from "react-router"
+import Pagination from "../../catalog/Pagination"
+import { useCatalogResults } from "../../catalog/useCatalogResults"
+import AlbumCatalogRow from "./AlbumCatalogRow"
+import type { AlbumPageData } from "../types"
 import { toAlbumParams, type AlbumSearch } from "./albumQuery"
 
 type ResultsProps = {

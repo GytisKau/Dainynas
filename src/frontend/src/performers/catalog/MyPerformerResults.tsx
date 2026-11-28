@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { useCatalogResults } from '../catalog/useCatalogResults'
-import { removePerformer } from './performerApi'
-import { useToast } from '../components/useToast'
-import Pagination from '../catalog/Pagination'
-import PerformerDialog, { type EditablePerformer } from './PerformerDialog'
+import { useCatalogResults } from '../../catalog/useCatalogResults'
+import { removePerformer } from '../performerApi'
+import { useToast } from '../../components/useToast'
+import Pagination from '../../catalog/Pagination'
+import PerformerDialog, { type EditablePerformer } from '../PerformerDialog'
 import PerformerRowActions from './PerformerRowActions'
-import DeleteDialog from '../components/DeleteDialog'
+import DeleteDialog from '../../components/DeleteDialog'
 
 type MyPerformersData = {
   items: EditablePerformer[]

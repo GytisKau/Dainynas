@@ -5,12 +5,12 @@ import SiteHeader from './components/SiteHeader'
 import { useAuthSession } from './auth/useAuthSession'
 
 import AuthPage from './auth/AuthPage'
-import SongPage from './songs/SongPage'
+import SongPage from './songs/detail/SongPage'
 import SongCatalogPage from './songs/catalog/SongCatalogPage'
-import AlbumPage from './albums/AlbumPage'
-import PerformerCatalogPage from './performers/PerformerCatalogPage'
+import AlbumPage from './albums/details/AlbumPage'
+import PerformerCatalogPage from './performers/catalog/PerformerCatalogPage'
 import PerformerProfilePage from './performers/PerformerProfilePage'
-import AlbumCatalogPage from './albums/AlbumCatalogPage'
+import AlbumCatalogPage from './albums/catalog/AlbumCatalogPage'
 
 export default function App() {
   const { session, saveSession, logout, loggingOut, message, restoreFailed, restoring } = useAuthSession()

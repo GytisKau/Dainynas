@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useToast } from '../components/useToast'
-import type { SongComment } from './types'
+import { useToast } from '../../components/useToast'
+import type { SongComment } from '../types'
 
 const fieldClass =
   'mt-1 block w-full rounded-md border border-field-border bg-field px-3 py-2 text-ink'

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { useApiResource } from '../hooks/useApiResource'
-import type { Album } from './types'
+import { useApiResource } from '../../hooks/useApiResource'
+import type { Album } from '../types'
 import AlbumContent from './AlbumContent'
 
 export default function AlbumPage({ token }: { token?: string }) {

@@ -1,4 +1,4 @@
-import { validateCatalogParams } from '../catalog/catalogQuery'
+import { validateCatalogParams } from '../../catalog/catalogQuery'
 
 export type AlbumSearch = {
   title: string

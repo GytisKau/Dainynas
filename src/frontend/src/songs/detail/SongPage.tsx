@@ -1,9 +1,9 @@
 import { Link, useParams, useLocation } from 'react-router'
 import SongInfoCard from './SongInfoCard'
 import SongComments from './SongComments'
-import { ArchiveMedia } from './ArchiveMedia'
-import { useApiResource } from '../hooks/useApiResource'
-import type { SongDetails } from './types'
+import { ArchiveMedia } from '../ArchiveMedia'
+import { useApiResource } from '../../hooks/useApiResource'
+import type { SongDetails } from '../types'
 import SongPublication from './SongPublication'
 import { useState } from 'react'
 

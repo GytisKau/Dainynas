@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import CatalogViewNavigation from '../../catalog/CatalogViewNavigation'
 import { readSongCatalogQuery, toCatalogParams } from '../../catalog/catalogQuery'
 import { useState } from 'react'
-import CreateSongDialog from '../CreateSongDialog'
+import CreateSongDialog from './CreateSongDialog'
 import type { SongSearch } from './types'
 import SongCatalogResults from './SongCatalogResults'
 

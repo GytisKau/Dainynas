@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import CommentForm from './CommentForm'
 
-import type { SongComment } from './types'
-import { useApiResource } from '../hooks/useApiResource'
+import type { SongComment } from '../types'
+import { useApiResource } from '../../hooks/useApiResource'
 import CommentRow from './CommentRow'
 
 type Props = {

@@ -1,6 +1,6 @@
-import RowActions, { type RowAction } from '../components/RowActions'
-import SongList from '../songs/SongList'
-import type { AlbumSong } from './types'
+import RowActions, { type RowAction } from '../../components/RowActions'
+import SongList from '../../songs/SongList'
+import type { AlbumSong } from '../types'
 
 type Props = {
   songs: AlbumSong[]

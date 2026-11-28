@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import RowActions, { type RowAction } from '../components/RowActions'
-import DeleteSongDialog from './DeleteSongDialog'
-import SongFormDialog from './SongFormDialog'
-import { songStatusLabels, type SongDetails } from './types'
+import RowActions, { type RowAction } from '../../components/RowActions'
+import DeleteSongDialog from '../DeleteSongDialog'
+import SongFormDialog from '../SongFormDialog'
+import { songStatusLabels, type SongDetails } from '../types'
 import { useSongPublication } from './useSongPublication'
 
 type Props = {

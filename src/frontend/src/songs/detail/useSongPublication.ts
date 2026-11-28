@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useToast } from '../components/useToast'
+import { useToast } from '../../components/useToast'
 import {
   changeSongPublication,
   getSongDetails,
   type SongPublicationAction,
-} from './songApi'
-import type { SongDetails } from './types'
+} from '../songApi'
+import type { SongDetails } from '../types'
 
 type Phase = 'idle' | 'publishing' | 'refreshing' | 'refreshNeeded'
 
