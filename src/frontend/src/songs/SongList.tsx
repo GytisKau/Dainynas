@@ -31,12 +31,9 @@ export default function SongList<T extends SongListItem>({
       {songs.map((song, index) => (
         <li
           key={song.id}
-          className={`relative isolate grid grid-cols-[minmax(0,1fr)_auto]
-                      transition-colors has-[a:hover]:bg-hover has-[a:focus-visible]:bg-hover
-                      [&>:nth-child(2)]:relative [&>:nth-child(2)]:z-10
-                      [&>:nth-child(2)]:mr-1 ${
-                        numbered ? 'items-center' : 'items-start [&>:nth-child(2)]:mt-0.75'
-                      }`}
+          className="relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center
+                    rounded-lg transition-colors
+                    has-[a:hover]:bg-hover has-[a:focus-visible]:bg-hover"
         >
           <Link
             to={`/dainos/${song.id}`}
@@ -90,8 +87,11 @@ export default function SongList<T extends SongListItem>({
               </span>
             )}
           </Link>
-
-          {renderAction?.(song, index)}
+          {renderAction && (
+            <div className="mr-2 [&_button]:relative [&_button]:z-10">
+              {renderAction(song, index)}
+            </div>
+          )}
         </li>
       ))}
     </List>

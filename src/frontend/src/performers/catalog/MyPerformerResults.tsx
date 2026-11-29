@@ -127,14 +127,17 @@ export default function MyPerformerResults({
             {data.items.map((performer) => (
               <li
                 key={performer.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center"
+                className="relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center
+                          rounded-lg transition-colors
+                          has-[a:hover]:bg-hover has-[a:focus-visible]:bg-hover"
               >
                 <Link
                   to={`/pateikejai/${performer.id}`}
                   state={{ catalogSearch: location.search }}
-                  className="grid min-w-0 self-stretch content-center gap-0.5
-                            rounded-lg px-4 py-3 wrap-anywhere transition-colors
-                            hover:bg-hover focus-visible:bg-hover focus-visible:-outline-offset-2"
+                  className="grid min-w-0 self-stretch content-center gap-0.5 px-4 py-3 wrap-anywhere
+                            after:absolute after:inset-0 after:z-0 after:rounded-lg after:content-['']
+                            focus-visible:outline-none focus-visible:after:outline-2
+                            focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
                 >
                   <span className="text-xs font-medium text-accent">
                     {publicationLabels[performer.publicationStatus] ?? performer.publicationStatus}
@@ -147,7 +150,7 @@ export default function MyPerformerResults({
                   )}
                 </Link>
 
-                <div className="pr-2">
+                <div className="mr-2 [&_button]:relative [&_button]:z-10">
                   <PerformerDialog
                     token={token}
                     performer={performer}
