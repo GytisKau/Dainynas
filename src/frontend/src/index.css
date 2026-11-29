@@ -140,3 +140,37 @@
     overflow-y: auto;
   }
 }
+
+/* Abi to paties lauko reikšmės prasideda vienodame aukštyje net kai tekstas ilgas. */
+@media (width >= 48rem) {
+  @supports (grid-template-rows: subgrid) {
+    [data-review-comparison] {
+      grid-template-rows: repeat(var(--review-rows), auto);
+    }
+
+    [data-review-comparison] > table,
+    [data-review-comparison] tbody {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: 1 / -1;
+      align-self: stretch;
+    }
+
+    [data-review-comparison] tbody {
+      grid-row: 2 / -1;
+    }
+
+    [data-review-comparison] tr {
+      display: grid;
+      grid-template-columns: 40% minmax(0, 1fr);
+    }
+
+    [data-review-comparison] th {
+      width: auto;
+    }
+
+    [data-review-comparison] td:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+}

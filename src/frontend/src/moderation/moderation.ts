@@ -19,6 +19,19 @@ export type ModerationRequest = {
   proposedData: Record<string, string | number | number[] | null> | null
 }
 
+export type ModerationField = {
+  key: string
+  values: string[]
+}
+
+export type ModerationRequestDetails = ModerationRequest & {
+  review: {
+    original: ModerationField[] | null
+    proposed: ModerationField[] | null
+    historicalFallback: boolean
+  }
+}
+
 export function formatDate(value: string) {
   return new Date(value).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' })
 }

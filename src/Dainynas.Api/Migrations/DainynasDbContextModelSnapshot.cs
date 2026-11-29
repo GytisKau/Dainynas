@@ -156,6 +156,20 @@ namespace Dainynas.Api.Migrations
                     b.ToTable("ModerationRequests");
                 });
 
+            modelBuilder.Entity("Dainynas.Api.Models.ModerationReviewSnapshot", b =>
+                {
+                    b.Property<int>("RequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReviewJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("RequestId");
+
+                    b.ToTable("ModerationReviewSnapshots");
+                });
+
             modelBuilder.Entity("Dainynas.Api.Models.Performer", b =>
                 {
                     b.Property<int>("Id")
@@ -414,6 +428,15 @@ namespace Dainynas.Api.Migrations
                     b.Navigation("ReviewedByUser");
 
                     b.Navigation("SubmittedByUser");
+                });
+
+            modelBuilder.Entity("Dainynas.Api.Models.ModerationReviewSnapshot", b =>
+                {
+                    b.HasOne("Dainynas.Api.Models.ModerationRequest", null)
+                        .WithOne()
+                        .HasForeignKey("Dainynas.Api.Models.ModerationReviewSnapshot", "RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Dainynas.Api.Models.Performer", b =>

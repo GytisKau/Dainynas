@@ -1,0 +1,27 @@
+info:
+  name: Publication review retains submitted album
+  type: http
+  seq: 30
+http:
+  method: GET
+  url: '{{baseUrl}}/api/moderation/requests/{{albumPublishRequestId}}'
+  auth:
+    type: bearer
+    token: '{{moderatorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () { expect(res.status).to.equal(200); });
+      test("Publication retains a single version after a later album edit", () => {
+        const { original, proposed, historicalFallback } = res.body.review;
+        expect(historicalFallback).to.equal(false);
+        expect(proposed).to.equal(null);
+        expect(original.find(f => f.key === "title").values).to.deep.equal([bru.getVar("runTag") + " Album DRAFT"]);
+      });
+settings:
+  encodeUrl: false
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -8,6 +8,7 @@ using Dainynas.Api.DTOs.Moderation;
 using Dainynas.Api.DTOs.Performers;
 using Dainynas.Api.DTOs.Songs;
 using Dainynas.Api.Models;
+using Dainynas.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ namespace Dainynas.Api.Controllers;
 public class ModerationController(DainynasDbContext context) : ControllerBase
 {
     private readonly DainynasDbContext _context = context;
+    private readonly ModerationReviewReader _reviews = new(context);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -157,6 +159,8 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetRequest(int id)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.RepeatableRead);
         var query = _context.ModerationRequests
             .AsNoTracking()
             .Where(r => r.Id == id);
@@ -168,7 +172,10 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
             return NotFound();
         }
 
-        return Ok(ToDto(request));
+        var dto = ToDto(request);
+        dto.Review = await _reviews.ReadAsync(request.Request);
+        await transaction.CommitAsync();
+        return Ok(dto);
     }
 
 
@@ -209,6 +216,8 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
                 message = "Request has already been reviewed."
             });
         }
+
+        await _reviews.CaptureAsync(request);
 
         if (request.RequestType == ModerationRequestTypes.Publish)
         {
@@ -465,6 +474,8 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
         }
 
         string? error = null;
+
+        await _reviews.CaptureAsync(request);
 
         if (request.RequestType == ModerationRequestTypes.Publish)
         {

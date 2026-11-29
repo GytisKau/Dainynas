@@ -1,0 +1,31 @@
+info:
+  name: Approved album review retains song order
+  type: http
+  seq: 31
+http:
+  method: GET
+  url: '{{baseUrl}}/api/moderation/requests/{{albumUpdateRequestId}}'
+  auth:
+    type: bearer
+    token: '{{moderatorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () { expect(res.status).to.equal(200); });
+      test("Review preserves both orders and resolves song titles", () => {
+        const { original, proposed } = res.body.review;
+        const songs = fields => fields.find(f => f.key === "songIds").values;
+        const [first, second] = songs(original);
+        expect(first).to.match(/.+ \(#\d+\)$/);
+        expect(second).to.match(/.+ \(#\d+\)$/);
+        expect(first.endsWith("(#" + bru.getVar("songBId") + ")")).to.equal(true);
+        expect(second.endsWith("(#" + bru.getVar("songAId") + ")")).to.equal(true);
+        expect(songs(proposed)).to.deep.equal([second, first]);
+      });
+settings:
+  encodeUrl: false
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

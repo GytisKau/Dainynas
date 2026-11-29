@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Dainynas.Api.DTOs.Moderation;
 
@@ -15,6 +16,9 @@ public class ModerationRequestDto
     public string Status { get; set; } = string.Empty;
 
     public JsonElement? ProposedData { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ModerationReviewDto? Review { get; set; }
 
     public int? SubmittedByUserId { get; set; }
     public DateTime SubmittedAt { get; set; }

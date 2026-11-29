@@ -14,6 +14,7 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<ModerationRequest> ModerationRequests => Set<ModerationRequest>();
     
+    public DbSet<ModerationReviewSnapshot> ModerationReviewSnapshots => Set<ModerationReviewSnapshot>();
     public DbSet<PerformerPhoto> PerformerPhotos => Set<PerformerPhoto>();
     public DbSet<SongAudio> SongAudios => Set<SongAudio>();
 
@@ -110,6 +111,15 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
             })
             .IsUnique()
             .HasFilter("\"Status\" = 'Pending'");
+
+        modelBuilder.Entity<ModerationReviewSnapshot>(snapshot =>
+        {
+            snapshot.HasKey(s => s.RequestId);
+            snapshot.Property(s => s.RequestId).ValueGeneratedNever();
+            snapshot.HasOne<ModerationRequest>().WithOne()
+                .HasForeignKey<ModerationReviewSnapshot>(s => s.RequestId);
+            snapshot.Property(s => s.ReviewJson).HasColumnType("jsonb");
+        });
 
         modelBuilder.Entity<PerformerPhoto>()
             .HasOne<User>()

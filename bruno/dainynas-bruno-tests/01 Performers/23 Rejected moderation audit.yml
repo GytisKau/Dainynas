@@ -18,6 +18,12 @@ runtime:
          expect(res.body.rejectionReason).to.be.a("string").and.not.empty;
          expect(res.body.reviewedByUserId).to.be.a("number");
        });
+      test("Rejected review retains both versions", () => {
+        const { original, proposed, historicalFallback } = res.body.review;
+        expect(historicalFallback).to.equal(false);
+        expect(original.find(f => f.key === "name").values).to.deep.equal([bru.getVar("runTag") + " Performer A DRAFT"]);
+        expect(proposed.find(f => f.key === "name").values).to.deep.equal([bru.getVar("runTag") + " REJECTED"]);
+      });
 settings:
   encodeUrl: false
   timeout: 15000
