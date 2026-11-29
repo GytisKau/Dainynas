@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { useToast } from '../components/useToast'
 import { saveAlbum } from './albumApi'
-import type { Album } from './types'
+import type { Song } from '../songs/types'
+import AlbumSongList from './details/AlbumSongList'
+import AlbumSongPicker from './details/AlbumSongPicker'
+import type { Album, AlbumSong } from './types'
 
 const primaryButton =
   'min-h-11 cursor-pointer rounded-lg bg-accent px-4 font-semibold text-on-accent ' +
@@ -50,6 +53,11 @@ export function AlbumFormDialog({ token, album, onClose, onSaved }: FormProps) {
   const [error, setError] = useState('')
 
   const proposing = album?.publicationStatus === 'Published'
+  const formId = useId()
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [songs, setSongs] = useState<AlbumSong[]>(() =>
+    [...(album?.songs ?? [])].sort((a, b) => Number(a.position) - Number(b.position)),
+  )
   const heading = proposing ? 'Siūlyti pakeitimus' : album ? 'Redaguoti albumą' : 'Naujas albumas'
   const submitLabel = proposing ? 'Pateikti pakeitimus' : album ? 'Išsaugoti' : 'Sukurti albumą'
 
@@ -57,6 +65,31 @@ export function AlbumFormDialog({ token, album, onClose, onSaved }: FormProps) {
     const element = dialog.current
     if (element && !element.open) element.showModal()
   }, [])
+
+  function changeSong(song: Song, add: boolean) {
+    const id = String(song.id)
+
+    setSongs((current) => {
+      if (!add) return current.filter((item) => String(item.id) !== id)
+      if (current.some((item) => String(item.id) === id)) return current
+
+      return [...current, { ...song, position: current.length + 1 }]
+    })
+  }
+
+  function moveSong(index: number, direction: -1 | 1) {
+    setSongs((current) => {
+      const target = index + direction
+      const song = current[index]
+      const neighbor = current[target]
+      if (!song || !neighbor) return current
+
+      const next = [...current]
+      next[index] = neighbor
+      next[target] = song
+      return next
+    })
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -75,7 +108,11 @@ export function AlbumFormDialog({ token, album, onClose, onSaved }: FormProps) {
     setError('')
 
     try {
-      const result = await saveAlbum(token, title, description, album)
+      const editedAlbum = proposing && album
+        ? { ...album, songs: songs.map((song, index) => ({ ...song, position: index + 1 }))}
+        : album
+
+      const result = await saveAlbum(token, title, description, editedAlbum)
       const message = {
         created: `Albumas „${title}“ sukurtas.`,
         updated: `Albumas „${title}“ atnaujintas.`,
@@ -115,7 +152,7 @@ export function AlbumFormDialog({ token, album, onClose, onSaved }: FormProps) {
       )}
       {!album && <p className="mt-2 text-sm text-muted">Albumas bus išsaugotas kaip juodraštis.</p>}
 
-      <form onSubmit={handleSubmit} className="mt-5">
+      <form id={formId} onSubmit={handleSubmit} className="mt-5">
         <fieldset disabled={saving} className="grid min-w-0 gap-4">
           <label className="grid gap-1">
             Pavadinimas (privaloma)
@@ -140,23 +177,60 @@ export function AlbumFormDialog({ token, album, onClose, onSaved }: FormProps) {
             />
           </label>
 
-          {error && <p role="alert" className="text-sm">{error}</p>}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="min-h-11 cursor-pointer rounded-lg border border-field-border
-                         px-4 hover:bg-hover disabled:cursor-wait"
-            >
-              Atšaukti
-            </button>
-            <button type="submit" className={primaryButton}>
-              {saving ? 'Siunčiama…' : submitLabel}
-            </button>
-          </div>
         </fieldset>
       </form>
+
+      {proposing && album && (
+        <section className="mt-5 grid min-w-0 gap-3" inert={saving}>
+          <h3 className="font-semibold">Albumo dainos</h3>
+
+          <AlbumSongList
+            songs={songs}
+            canEdit
+            busy={saving}
+            saving={saving}
+            onMove={moveSong}
+            onRemove={(song) => changeSong(song, false)}
+          />
+
+          <button
+            type="button"
+            aria-expanded={pickerOpen}
+            onClick={() => setPickerOpen((open) => !open)}
+            className="min-h-11 cursor-pointer justify-self-start rounded-lg border
+                      border-field-border px-4 font-medium hover:bg-hover"
+          >
+            {pickerOpen ? 'Užverti dainų pasirinkimą' : 'Pridėti dainą'}
+          </button>
+
+          {pickerOpen && (
+            <AlbumSongPicker
+              album={{ ...album, songs }}
+              token={token}
+              savingId={null}
+              onChangeSong={changeSong}
+            />
+          )}
+        </section>
+      )}
+
+      {error && <p role="alert" className="mt-4 text-sm">{error}</p>}
+
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => dialog.current?.close()}
+          className="min-h-11 cursor-pointer rounded-lg border border-field-border
+                    px-4 hover:bg-hover disabled:cursor-wait"
+        >
+          Atšaukti
+        </button>
+
+        <button type="submit" form={formId} disabled={saving} className={primaryButton}>
+          {saving ? 'Siunčiama…' : submitLabel}
+        </button>
+      </div>
     </dialog>
   )
 }

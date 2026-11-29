@@ -13,11 +13,15 @@ type Props = {
   album: Album
   token: string
   savingId: string | null
-  onChangeSong: (song: Song, add: boolean) => Promise<void>
+  onChangeSong: (song: Song, add: boolean) => void | Promise<void>
 }
 
 export default function AlbumSongPicker(props: Props) {
   const [source, setSource] = useState<Source>('public')
+
+  if (props.album.publicationStatus === 'Published') {
+    return <PickerResults {...props} source="public" />
+  }
 
   return (
     <div className="grid gap-4">

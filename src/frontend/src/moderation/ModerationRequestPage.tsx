@@ -216,14 +216,6 @@ function Proposal({ data, token }: {
                   {Array.isArray(value) ? value.join(', ') || 'Dainų nėra' : value ?? 'Nenurodyta'}
                 </span>
               )}
-              
-              {field === 'performerId' && (typeof value === 'number' || typeof value === 'string') ? (
-                <ProposedPerformer id={value} token={token} />
-              ) : (
-                <span>
-                  {Array.isArray(value) ? value.join(', ') || 'Dainų nėra' : value ?? 'Nenurodyta'}
-                </span>
-              )}
 
               {(field === 'audioUrl' || field === 'photoUrl') &&
                 typeof value === 'string' && /^https?:\/\//i.test(value) && (
