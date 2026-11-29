@@ -189,37 +189,6 @@ function ProposedPerformer({ id, token }: { id: number | string; token: string }
   )
 }
 
-function ProposedPerformer({ id, token }: { id: number | string; token: string }) {
-  const { catalog, retry } = useCatalogResults<PerformerDetails>(
-    `${entityApiPaths.Performer}/${id}`,
-    token,
-  )
-
-  if (catalog.status === 'loading') {
-    return <span role="status" className="text-muted">Įkeliamas pateikėjas…</span>
-  }
-
-  if (catalog.status === 'error' || !catalog.data) {
-    return (
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span>Pateikėjas #{id}. Vardo įkelti nepavyko.</span>
-        <button type="button" onClick={retry} className="underline underline-offset-4">
-          Bandyti dar kartą
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <Link
-      to={`${entityPaths.Performer}/${id}`}
-      className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
-    >
-      {catalog.data.name}
-    </Link>
-  )
-}
-
 function Proposal({ data, token }: {
   data: NonNullable<ModerationRequest['proposedData']>
   token: string
