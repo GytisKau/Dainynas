@@ -68,43 +68,35 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
             Href = $"/api/performers/{performer.Id}/profile"
         };
 
-        if (User.CanManage(performer.OwnerId))
-        {
-            if (performer.PublicationStatus != PublicationStatus.Pending)
-            {
-                dto.Links["update"] = new LinkDto
-                {
-                    Href = $"/api/performers/{performer.Id}",
-                    Method = "PUT"
-                };
-            }
-
-            if (performer.PublicationStatus == PublicationStatus.Draft)
-            {
-                dto.Links["submit"] = new LinkDto
-                {
-                    Href = $"/api/performers/{performer.Id}/submit",
-                    Method = "POST"
-                };
-
-                dto.Links["delete"] = new LinkDto
-                {
-                    Href = $"/api/performers/{performer.Id}",
-                    Method = "DELETE"
-                };
-            }
-
-            if (performer.PublicationStatus == PublicationStatus.Published)
-            {
-                dto.Links["unpublish"] = new LinkDto
-                {
-                    Href = $"/api/performers/{performer.Id}/unpublish",
-                    Method = "POST"
-                };
-            }
-        }
+        AddManagementLinks(performer, dto.Links);
 
         return dto;
+    }
+
+    private void AddManagementLinks(
+        Performer performer,
+        Dictionary<string, LinkDto> links)
+    {
+        if (!User.CanManage(performer.OwnerId))
+            return;
+
+        var url = $"/api/performers/{performer.Id}";
+
+        if (performer.PublicationStatus != PublicationStatus.Pending)
+        {
+            links["update"] = new LinkDto { Href = url, Method = "PUT" };
+        }
+
+        if (performer.PublicationStatus == PublicationStatus.Draft)
+        {
+            links["submit"] = new LinkDto { Href = $"{url}/submit", Method = "POST" };
+            links["delete"] = new LinkDto { Href = url, Method = "DELETE" };
+        }
+
+        if (performer.PublicationStatus == PublicationStatus.Published)
+        {
+            links["unpublish"] = new LinkDto { Href = $"{url}/unpublish", Method = "POST" };
+        }
     }
 
     private static void AddSongLinks(SongDto song)
@@ -603,6 +595,7 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
             BirthYear = performer.BirthYear,
             Residence = performer.Residence,
             PhotoUrl = performer.PhotoUrl,
+            PublicationStatus = performer.PublicationStatus,
             SongCount = songs.Count,
             Songs = songs
         };
@@ -621,6 +614,8 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
         {
             Href = $"/api/performers/{id}/songs"
         };
+
+        AddManagementLinks(performer, profile.Links);
 
         return Ok(profile);
     }

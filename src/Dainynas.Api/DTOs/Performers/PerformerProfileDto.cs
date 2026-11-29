@@ -14,6 +14,8 @@ public class PerformerProfileDto
 
     public string? PhotoUrl { get; set; }
 
+    public string PublicationStatus { get; set; } = string.Empty;
+
     public int SongCount { get; set; }
 
     public List<PerformerProfileSongDto> Songs { get; set; } = [];

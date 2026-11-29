@@ -13,7 +13,11 @@ const primaryButton =
 
 export type EditablePerformer = PerformerDetails & {
   id: number | string
-  publicationStatus: string
+  publicationStatus: 'Draft' | 'Pending' | 'Published'
+  links: Partial<Record<'update' | 'submit' | 'unpublish' | 'delete', {
+    href: string
+    method: string
+  }>>
 }
 
 type PerformerDialogProps = {

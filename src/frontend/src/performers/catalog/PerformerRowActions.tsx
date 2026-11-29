@@ -54,27 +54,32 @@ export default function PerformerRowActions({
 
   const actions: RowAction[] = []
 
-  if (publicationStatus === 'Draft') {
-    actions.push(
-      { icon: 'edit', label: 'Redaguoti', onSelect: onEdit },
-      {
-        icon: 'submit',
-        label: 'Pateikti peržiūrai',
-        onSelect: () => void publish('submit'),
-      },
-      { icon: 'delete', label: 'Pašalinti', onSelect: onDelete },
-    )
+  if (performer.links.update) {
+    actions.push({
+      icon: 'edit',
+      label: publicationStatus === 'Published' ? 'Siūlyti pakeitimus' : 'Redaguoti',
+      onSelect: onEdit,
+    })
   }
 
-  if (publicationStatus === 'Published') {
-    actions.push(
-      { icon: 'edit', label: 'Siūlyti pakeitimus', onSelect: onEdit },
-      {
-        icon: 'unpublish',
-        label: 'Atšaukti paskelbimą',
-        onSelect: () => void publish('unpublish'),
-      },
-    )
+  if (performer.links.submit) {
+    actions.push({
+      icon: 'submit',
+      label: 'Pateikti peržiūrai',
+      onSelect: () => void publish('submit'),
+    })
+  }
+
+  if (performer.links.unpublish) {
+    actions.push({
+      icon: 'unpublish',
+      label: 'Atšaukti paskelbimą',
+      onSelect: () => void publish('unpublish'),
+    })
+  }
+
+  if (performer.links.delete) {
+    actions.push({ icon: 'delete', label: 'Pašalinti', onSelect: onDelete })
   }
 
   if (actions.length === 0) return null

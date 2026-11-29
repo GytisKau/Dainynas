@@ -1,7 +1,12 @@
-import { Link, useParams, useLocation } from 'react-router'
-import { ArchiveMedia } from '../songs/ArchiveMedia'
-import type { PerformerDetails } from './types'
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import DeleteDialog from '../components/DeleteDialog'
+import { useToast } from '../components/useToast'
 import { useApiResource } from '../hooks/useApiResource'
+import { ArchiveMedia } from '../songs/ArchiveMedia'
+import PerformerRowActions from './catalog/PerformerRowActions'
+import PerformerDialog, { type EditablePerformer } from './PerformerDialog'
+import { removePerformer } from './performerApi'
 
 type ProfileSong = {
   id: number | string
@@ -9,13 +14,28 @@ type ProfileSong = {
   recordingYear?: number | string | null
 }
 
-type PerformerProfile = PerformerDetails & {
-  id: number | string
+type PerformerProfile = EditablePerformer & {
   songCount: number | string
   songs: ProfileSong[]
 }
 
 export default function PerformerProfilePage({ token }: { token?: string }) {
+  const [revision, setRevision] = useState(0)
+
+  return (
+    <PerformerProfileDetails
+      key={revision}
+      token={token}
+      onReload={() => setRevision((value) => value + 1)}
+    />
+  )
+}
+
+function PerformerProfileDetails({ token, onReload }: {
+  token?: string
+  onReload: () => void
+}) {
+  const navigate = useNavigate()
   const location = useLocation()
   const catalogSearch = location.state?.catalogSearch
   const catalogLink = {
@@ -56,12 +76,58 @@ export default function PerformerProfilePage({ token }: { token?: string }) {
         </h1>
       )}
 
-      {profile.status === 'ready' && <ProfileContent performer={profile.data} />}
+      {profile.status === 'ready' && (
+        <ProfileContent
+          key={profile.data.id}
+          performer={profile.data}
+          token={token}
+          onChanged={onReload}
+          onDeleted={() => void navigate(catalogLink, { replace: true })}
+        />
+      )}
     </main>
   )
 }
 
-function ProfileContent({ performer }: { performer: PerformerProfile }) {
+function ProfileContent({ performer, token, onChanged, onDeleted }: {
+  performer: PerformerProfile
+  token?: string
+  onChanged: () => void
+  onDeleted: () => void
+}) {
+  const notify = useToast()
+  const deleteDialog = useRef<HTMLDialogElement>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  function openDeleteDialog() {
+    setDeleteError('')
+    deleteDialog.current?.showModal()
+  }
+
+  async function deletePerformer() {
+    if (!token || !performer.links.delete || deleting) return
+
+    setDeleting(true)
+    setDeleteError('')
+
+    try {
+      const result = await removePerformer(performer.id, token)
+      deleteDialog.current?.close()
+
+      notify('success', result === 'deleted'
+        ? `Pateikėjas „${performer.name}“ pašalintas.`
+        : 'Šio pateikėjo jau nebėra.')
+
+      onDeleted()
+    } catch (error) {
+      setDeleteError(error instanceof TypeError
+        ? 'Nepavyko gauti serverio atsakymo. Patikrink ryšį.'
+        : error instanceof Error ? error.message : 'Pateikėjo pašalinti nepavyko.')
+    } finally {
+      setDeleting(false)
+    }
+  }
   const catalogParams = new URLSearchParams({
     performerId: String(performer.id),
   })
@@ -72,9 +138,50 @@ function ProfileContent({ performer }: { performer: PerformerProfile }) {
         aria-labelledby="performer-name"
         className="min-w-0 rounded-xl border border-line bg-surface p-5 md:p-6"
       >
-        <h1 id="performer-name" className="wrap-anywhere text-3xl font-semibold">
-          {performer.name}
-        </h1>
+        <p className="mb-2 text-sm text-muted">
+          {{
+            Draft: 'Juodraštis',
+            Pending: 'Laukia peržiūros',
+            Published: 'Paskelbtas',
+          }[performer.publicationStatus]}
+        </p>
+
+        <div className="flex items-center justify-between gap-3">
+          <h1 id="performer-name" className="min-w-0 wrap-anywhere text-3xl font-semibold">
+            {performer.name}
+          </h1>
+
+          {token && performer.links.update && (
+            <div className="shrink-0">
+              <PerformerDialog
+                token={token}
+                performer={performer}
+                onSaved={onChanged}
+                renderTrigger={(openEdit) => (
+                  <PerformerRowActions
+                    performer={performer}
+                    token={token}
+                    disabled={deleting}
+                    onEdit={openEdit}
+                    onDelete={openDeleteDialog}
+                    onChanged={onChanged}
+                  />
+                )}
+              />
+            </div>
+          )}
+        </div>
+
+        {token && performer.links.delete && (
+          <DeleteDialog
+            dialogRef={deleteDialog}
+            title="Pašalinti pateikėją?"
+            description={`Ar pašalinti pateikėją „${performer.name}“?`}
+            deleting={deleting}
+            error={deleteError}
+            onConfirm={deletePerformer}
+          />
+        )}
 
         {performer.photoUrl && (
           <div className="mt-4">
