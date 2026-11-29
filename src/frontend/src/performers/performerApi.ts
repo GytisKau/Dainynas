@@ -110,3 +110,29 @@ export async function createPerformer(name: string, token: string): Promise<Perf
       throw new Error(`Pateikėjo sukurti nepavyko (HTTP ${response.status}).`)
   }
 }
+
+export type PhotoMode = 'keep' | 'file' | 'url' | 'none'
+
+export async function uploadPhoto(file: File, token: string): Promise<string> {
+  const body = new FormData()
+  body.append('file', file)
+
+  const response = await fetch('/api/performer-photos', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  })
+
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+
+    if (response.status === 413) {
+      throw new Error('Nuotrauka negali būti didesnė nei 5 MiB.')
+    }
+
+    throw new Error(problem?.message ?? `Nuotraukos įkelti nepavyko (HTTP ${response.status}).`)
+  }
+
+  const result: { id: string } = await response.json()
+  return result.id
+}

@@ -3,6 +3,7 @@ import type { SubmitEvent, ReactNode } from 'react'
 
 import type { PerformerDetails } from '../performers/types'
 import { useToast } from '../components/useToast'
+import { uploadPhoto, type PhotoMode } from './performerApi'
 
 const fieldClass =
   'min-h-11 w-full rounded-lg border border-field-border bg-field px-3 text-ink'
@@ -40,9 +41,14 @@ export default function PerformerDialog({
   const [error, setError] = useState('')
   const [isOpen, setIsOpen] = useState(false)
 
+  const [photoMode, setPhotoMode] = useState<PhotoMode>('none')
+  const uploadedPhoto = useRef<{ file: File; id: string } | null>(null)
+
   const proposingChanges = performer?.publicationStatus === 'Published'
 
   function openDialog() {
+    setPhotoMode(performer?.photoMediaId ? 'keep' : performer?.photoUrl ? 'url' : 'none')
+    uploadedPhoto.current = null
     setError('')
     setIsOpen(true)
   }
@@ -53,7 +59,6 @@ export default function PerformerDialog({
     const dialog = dialogRef.current
     if (!dialog) return
 
-    dialog.querySelector('form')?.reset()
     dialog.showModal()
 
     return () => {
@@ -67,6 +72,14 @@ export default function PerformerDialog({
 
     const form = event.currentTarget
     const fields = new FormData(form)
+    const fileInput = form.elements.namedItem('photoFile') as HTMLInputElement | null
+    const file = fileInput?.files?.[0]
+
+    if (photoMode === 'file' && (!file || file.size === 0 || file.size > 3 * 1024 * 1024)) {
+      setError('Pasirink iki 3 MiB dydžio JPEG arba PNG nuotrauką.')
+      return
+    }
+
     const name = String(fields.get('name') ?? '').trim()
     const year = String(fields.get('birthYear') ?? '')
     const residence = String(fields.get('residence') ?? '').trim()
@@ -81,6 +94,17 @@ export default function PerformerDialog({
     setError('')
 
     try {
+      let photoMediaId = photoMode === 'keep' ? performer?.photoMediaId ?? null : null
+
+      if (photoMode === 'file' && file) {
+        if (uploadedPhoto.current?.file !== file) {
+          const id = await uploadPhoto(file, token)
+          uploadedPhoto.current = { file, id }
+        }
+
+        photoMediaId = uploadedPhoto.current.id
+      }
+
       const url = performer
         ? `/api/Performers/${encodeURIComponent(String(performer.id))}`
         : '/api/Performers'
@@ -96,8 +120,9 @@ export default function PerformerDialog({
           name,
           birthYear: year === '' ? null : Number(year),
           residence: residence || null,
-          photoUrl: photoUrl || null,
-        }),
+          photoUrl: photoMode === 'url' ? photoUrl : null,
+          photoMediaId,
+        } satisfies PerformerDetails),
       })
 
       if (!response.ok) {
@@ -121,6 +146,7 @@ export default function PerformerDialog({
         }
 
         setError(
+          (response.status === 400 ? problem?.message : null) ||
           problem?.detail ||
           messages[response.status] ||
           problem?.title ||
@@ -140,12 +166,13 @@ export default function PerformerDialog({
         message = `Pateikėjas „${created.name}“ sukurtas.`
       }
 
-      form.reset()
       dialogRef.current?.close()
       onSaved?.()
       notify('success', message)
-    } catch {
-      setError('Nepavyko gauti serverio atsakymo. Patikrink ryšį.')
+    } catch (error) {
+      setError(error instanceof Error && !(error instanceof TypeError)
+        ? error.message
+        : 'Nepavyko gauti serverio atsakymo. Patikrink ryšį.')
     } finally {
       setSaving(false)
     }
@@ -188,61 +215,95 @@ export default function PerformerDialog({
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
-          <label className="grid gap-1">
-            Vardas ir pavardė (privaloma)
-            <input name="name" required maxLength={200} defaultValue={performer?.name ?? ''} className={fieldClass} autoComplete='off' />
-          </label>
+        {isOpen && (
+          <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
+            <label className="grid gap-1">
+              Vardas ir pavardė (privaloma)
+              <input name="name" required maxLength={200} defaultValue={performer?.name ?? ''} className={fieldClass} autoComplete='off' />
+            </label>
 
-          <label className="grid gap-1">
-            Gimimo metai
-            <input
-              name="birthYear"
-              type="number"
-              min={1800}
-              max={2100}
-              step={1}
-              defaultValue={performer?.birthYear ?? ''}
-              className={fieldClass}
-            />
-          </label>
+            <label className="grid gap-1">
+              Gimimo metai
+              <input
+                name="birthYear"
+                type="number"
+                min={1800}
+                max={2100}
+                step={1}
+                defaultValue={performer?.birthYear ?? ''}
+                className={fieldClass}
+              />
+            </label>
 
-          <label className="grid gap-1">
-            Gyvenamoji vieta
-            <input name="residence" maxLength={200} defaultValue={performer?.residence ?? ''} className={fieldClass} />
-          </label>
+            <label className="grid gap-1">
+              Gyvenamoji vieta
+              <input name="residence" maxLength={200} defaultValue={performer?.residence ?? ''} className={fieldClass} />
+            </label>
 
-          <label className="grid gap-1">
-            Nuotraukos nuoroda
-            <input
-              name="photoUrl"
-              type="url"
-              placeholder="https://…"
-              defaultValue={performer?.photoUrl ?? ''}
-              className={fieldClass}
-            />
-          </label>
+            <fieldset disabled={saving} className="grid gap-3">
+              <label className="grid gap-1">
+                Nuotrauka
+                <select
+                  value={photoMode}
+                  onChange={(event) => setPhotoMode(event.target.value as PhotoMode)}
+                  className={fieldClass}
+                >
+                  <option value="none">Be nuotraukos</option>
+                  {performer?.photoMediaId && <option value="keep">Palikti esamą nuotrauką</option>}
+                  <option value="file">Įkelti nuotrauką</option>
+                  <option value="url">Naudoti išorinę nuorodą</option>
+                </select>
+              </label>
 
-          {error && <p role="alert" className="text-sm">{error}</p>}
+              {photoMode === 'file' && (
+                <label className="grid gap-1">
+                  JPEG arba PNG failas (iki 3 MiB)
+                  <input
+                    type="file"
+                    name="photoFile"
+                    accept="image/jpeg,image/png"
+                    required
+                    className={fieldClass}
+                  />
+                </label>
+              )}
 
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => dialogRef.current?.close()}
-              className="min-h-11 rounded-lg border border-field-border px-4 hover:bg-hover"
-            >
-              Atšaukti
-            </button>
-            <button type="submit" disabled={saving} className={primaryButton}>
-              {saving
-                ? 'Siunčiama…'
-                : proposingChanges
-                  ? 'Pateikti pakeitimus'
-                  : 'Išsaugoti'}
-            </button>
-          </div>
-        </form>
+              {photoMode === 'url' && (
+                <label className="grid gap-1">
+                  Nuotraukos nuoroda
+                  <input
+                    type="url"
+                    name="photoUrl"
+                    required
+                    placeholder="https://…"
+                    defaultValue={performer?.photoUrl ?? ''}
+                    className={fieldClass}
+                  />
+                </label>
+              )}
+            </fieldset>
+
+            {error && <p role="alert" className="text-sm">{error}</p>}
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => dialogRef.current?.close()}
+                className="min-h-11 rounded-lg border border-field-border px-4 hover:bg-hover"
+              >
+                Atšaukti
+              </button>
+              <button type="submit" disabled={saving} className={primaryButton}>
+                {saving
+                  ? 'Siunčiama…'
+                  : proposingChanges
+                    ? 'Pateikti pakeitimus'
+                    : 'Išsaugoti'}
+              </button>
+            </div>
+          </form>
+        )}
       </dialog>
     </div>
   )

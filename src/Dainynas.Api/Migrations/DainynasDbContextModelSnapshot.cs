@@ -174,6 +174,9 @@ namespace Dainynas.Api.Migrations
                     b.Property<int?>("OwnerId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("PhotoMediaId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PhotoUrl")
                         .HasColumnType("text");
 
@@ -188,7 +191,32 @@ namespace Dainynas.Api.Migrations
 
                     b.HasIndex("OwnerId");
 
+                    b.HasIndex("PhotoMediaId");
+
                     b.ToTable("Performers");
+                });
+
+            modelBuilder.Entity("Dainynas.Api.Models.PerformerPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("PerformerPhotos");
                 });
 
             modelBuilder.Entity("Dainynas.Api.Models.RefreshSession", b =>
@@ -371,7 +399,21 @@ namespace Dainynas.Api.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Dainynas.Api.Models.PerformerPhoto", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Dainynas.Api.Models.PerformerPhoto", b =>
+                {
+                    b.HasOne("Dainynas.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Dainynas.Api.Models.RefreshSession", b =>

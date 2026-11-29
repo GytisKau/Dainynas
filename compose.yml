@@ -1,5 +1,12 @@
 name: dainynas
 services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --location /data --disableProductStyleUrl
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - dainynas-blob-data:/data
   postgres:
     image: postgres:16
     container_name: dainynas-postgres
@@ -26,6 +33,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=dainynas;Username=dainynas;Password=dainynas
+      ConnectionStrings__MediaStorage: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
       UseKeyVault: "false"
       Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
       Admin__Email: ${ADMIN_EMAIL:?Admin email is required}
@@ -39,6 +47,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      azurite:
+        condition: service_started
 
 volumes:
   dainynas-postgres-data:
+  dainynas-blob-data:

@@ -13,6 +13,7 @@ public class PerformerProfileDto
     public string? Residence { get; set; }
 
     public string? PhotoUrl { get; set; }
+    public Guid? PhotoMediaId { get; set; }
 
     public string PublicationStatus { get; set; } = string.Empty;
 

@@ -7,6 +7,7 @@ import { ArchiveMedia } from '../songs/ArchiveMedia'
 import PerformerRowActions from './catalog/PerformerRowActions'
 import PerformerDialog, { type EditablePerformer } from './PerformerDialog'
 import { removePerformer } from './performerApi'
+import PerformerPhoto from './PerformerPhoto'
 
 type ProfileSong = {
   id: number | string
@@ -183,13 +184,13 @@ function ProfileContent({ performer, token, onChanged, onDeleted }: {
           />
         )}
 
-        {performer.photoUrl && (
+        {(performer.photoMediaId || performer.photoUrl) && (
           <div className="mt-4">
-            <ArchiveMedia
-              key={performer.photoUrl}
-              kind="photo"
-              src={performer.photoUrl}
+            <PerformerPhoto
+              photoMediaId={performer.photoMediaId}
+              photoUrl={performer.photoUrl}
               label={performer.name}
+              token={token}
             />
           </div>
         )}

@@ -5,6 +5,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Security.Claims;
 using Azure.Identity;
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using Dainynas.Api.Data;
 using Dainynas.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -145,6 +147,17 @@ builder.Services.AddDbContext<DainynasDbContext>(options =>
 
 builder.Services.AddOpenApi();
 
+var mediaStorage = builder.Configuration.GetConnectionString("MediaStorage");
+
+if (!string.IsNullOrWhiteSpace(mediaStorage))
+{
+    var options = new BlobClientOptions(
+        BlobClientOptions.ServiceVersion.V2026_10_06);
+
+    builder.Services.AddSingleton(
+        new BlobContainerClient(mediaStorage, "dainynas-media", options));
+}
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -165,6 +178,16 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider,
         builder.Configuration
     );
+
+    if (app.Environment.IsDevelopment() &&
+        scope.ServiceProvider.GetService<BlobContainerClient>() is { } mediaContainer)
+    {
+        await mediaContainer.CreateIfNotExistsAsync(PublicAccessType.None);
+
+        app.Logger.LogInformation(
+            "Failų saugykla paruošta: {ContainerName}",
+            mediaContainer.Name);
+    }
 }
 
 if (app.Environment.IsDevelopment())

@@ -50,6 +50,7 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
             BirthYear = performer.BirthYear,
             Residence = performer.Residence,
             PhotoUrl = performer.PhotoUrl,
+            PhotoMediaId = performer.PhotoMediaId,
             PublicationStatus = performer.PublicationStatus
         };
 
@@ -219,12 +220,16 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
         if (string.IsNullOrWhiteSpace(dto.Name))
             return BadRequest(new { message = "Name is required." });
 
+        if (!await CanAttachPhoto(dto.PhotoMediaId, dto.PhotoUrl, userId.Value))
+            return BadRequest(new { message = "Pasirink savo įkeltą nuotrauką arba vieną išorinę nuorodą." });
+
         var performer = new Performer
         {
             Name = dto.Name.Trim(),
             BirthYear = dto.BirthYear,
             Residence = dto.Residence,
             PhotoUrl = dto.PhotoUrl,
+            PhotoMediaId = dto.PhotoMediaId,
             OwnerId = userId.Value,
             PublicationStatus = PublicationStatus.Draft
         };
@@ -278,12 +283,16 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
         if (performer.PublicationStatus == PublicationStatus.Pending)
             return Conflict(new { message = "Performer is awaiting moderation." });
 
+        if (!await CanAttachPhoto(dto.PhotoMediaId, dto.PhotoUrl, userId.Value, performer.PhotoMediaId))
+            return BadRequest(new { message = "Pasirink savo įkeltą nuotrauką arba vieną išorinę nuorodą." });
+
         if (performer.PublicationStatus == PublicationStatus.Draft)
         {
             performer.Name = dto.Name;
             performer.BirthYear = dto.BirthYear;
             performer.Residence = dto.Residence;
             performer.PhotoUrl = dto.PhotoUrl;
+            performer.PhotoMediaId = dto.PhotoMediaId;
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -595,6 +604,7 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
             BirthYear = performer.BirthYear,
             Residence = performer.Residence,
             PhotoUrl = performer.PhotoUrl,
+            PhotoMediaId = performer.PhotoMediaId,
             PublicationStatus = performer.PublicationStatus,
             SongCount = songs.Count,
             Songs = songs
@@ -722,5 +732,21 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
             (s.PublicationStatus == PublicationStatus.Published &&
              s.Performer.PublicationStatus == PublicationStatus.Published) ||
             (userId.HasValue && s.OwnerId == userId.Value));
+    }
+
+    private async Task<bool> CanAttachPhoto(
+        Guid? photoId,
+        string? photoUrl,
+        int userId,
+        Guid? currentPhotoId = null)
+    {
+        if (photoId is null) return true;
+        if (!string.IsNullOrWhiteSpace(photoUrl)) return false;
+
+        // Redaguojant kitus laukus galima išlaikyti jau priskirtą nuotrauką.
+        if (photoId == currentPhotoId) return true;
+
+        return await _context.PerformerPhotos.AnyAsync(photo =>
+            photo.Id == photoId && photo.OwnerId == userId);
     }
 }

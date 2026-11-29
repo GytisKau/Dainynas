@@ -294,6 +294,7 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
         performer.BirthYear = dto.BirthYear;
         performer.Residence = dto.Residence;
         performer.PhotoUrl = dto.PhotoUrl;
+        performer.PhotoMediaId = dto.PhotoMediaId;
 
         return null;
     }

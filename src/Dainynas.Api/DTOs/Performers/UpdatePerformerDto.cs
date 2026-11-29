@@ -16,4 +16,6 @@ public class UpdatePerformerDto
 
     [Url]
     public string? PhotoUrl { get; set; }
+    
+    public Guid? PhotoMediaId { get; set; }
 }

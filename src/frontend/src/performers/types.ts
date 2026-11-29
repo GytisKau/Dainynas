@@ -8,4 +8,5 @@ export type PerformerDetails = {
   birthYear?: number | string | null
   residence?: string | null
   photoUrl?: string | null
+  photoMediaId?: string | null
 }

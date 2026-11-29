@@ -8,12 +8,13 @@ import type { PerformerDetails } from '../performers/types'
 import { ArchiveMedia } from '../songs/ArchiveMedia'
 import SongList from '../songs/SongList'
 import type { SongDetails } from '../songs/types'
+import PerformerPhoto from '../performers/PerformerPhoto'
 
 const fieldLabels: Record<string, string> = {
   title: 'Pavadinimas', lyrics: 'Dainos tekstas', recordingYear: 'Įrašymo metai',
   recordingPlace: 'Įrašymo vieta', externalArchiveUrl: 'Nuoroda į archyvą',
   audioUrl: 'Garso įrašo nuoroda', performerId: 'Pateikėjas', name: 'Vardas',
-  birthYear: 'Gimimo metai', residence: 'Gyvenamoji vieta', photoUrl: 'Nuotraukos nuoroda',
+  birthYear: 'Gimimo metai', residence: 'Gyvenamoji vieta', photoUrl: 'Nuotraukos nuoroda', photoMediaId: 'Įkelta nuotrauka',
   description: 'Aprašymas', songIds: 'Dainų ID eilės tvarka',
 }
 const buttonClass = 'min-h-11 rounded-lg border border-field-border px-4 font-semibold enabled:cursor-pointer enabled:hover:bg-hover disabled:opacity-50'
@@ -26,17 +27,17 @@ const entityApiPaths = {
 
 type ReviewedEntity = PerformerDetails | Album | SongDetails
 
-function EntityContent({ entity }: { entity: ReviewedEntity }) {
+function EntityContent({ entity, token }: { entity: ReviewedEntity; token: string }) {
   if ('name' in entity) {
     return (
       <div className="space-y-3">
-        {entity.photoUrl && (
+        {(entity.photoMediaId || entity.photoUrl) && (
           <div className="max-w-xs">
-            <ArchiveMedia
-              key={entity.photoUrl}
-              kind="photo"
-              src={entity.photoUrl}
+            <PerformerPhoto
+              photoMediaId={entity.photoMediaId}
+              photoUrl={entity.photoUrl}
               label={entity.name}
+              token={token}
             />
           </div>
         )}
@@ -146,7 +147,7 @@ function EntityPreview({ item, token }: { item: ModerationRequest; token: string
         </div>
       )}
 
-      {entity && <EntityContent entity={entity} />}
+      {entity && <EntityContent entity={entity} token={token}/>}
 
       <Link
         to={`${entityPaths[item.entityType]}/${item.entityId}`}
@@ -201,6 +202,18 @@ function Proposal({ data, token }: {
           <div key={field} className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]">
             <dt className="font-semibold">{fieldLabels[field] ?? field}</dt>
             <dd className="min-w-0 space-y-2 wrap-anywhere whitespace-pre-line">
+              {field === 'photoMediaId' && typeof value === 'string' ? (
+                <div className="max-w-xs">
+                  <PerformerPhoto photoMediaId={value} label="Siūloma pateikėjo nuotrauka" token={token} />
+                </div>
+              ) : field === 'performerId' && (typeof value === 'number' || typeof value === 'string') ? (
+                <ProposedPerformer id={value} token={token} />
+              ) : (
+                <span>
+                  {Array.isArray(value) ? value.join(', ') || 'Dainų nėra' : value ?? 'Nenurodyta'}
+                </span>
+              )}
+              
               {field === 'performerId' && (typeof value === 'number' || typeof value === 'string') ? (
                 <ProposedPerformer id={value} token={token} />
               ) : (

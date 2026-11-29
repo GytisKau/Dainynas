@@ -13,6 +13,7 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<ModerationRequest> ModerationRequests => Set<ModerationRequest>();
+    public DbSet<PerformerPhoto> PerformerPhotos => Set<PerformerPhoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -106,6 +107,18 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
             })
             .IsUnique()
             .HasFilter("\"Status\" = 'Pending'");
+
+        modelBuilder.Entity<PerformerPhoto>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(photo => photo.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Performer>()
+            .HasOne<PerformerPhoto>()
+            .WithMany()
+            .HasForeignKey(performer => performer.PhotoMediaId)
+            .OnDelete(DeleteBehavior.Restrict);
 
 
         base.OnModelCreating(modelBuilder);

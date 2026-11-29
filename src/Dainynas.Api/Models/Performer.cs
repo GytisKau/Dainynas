@@ -8,6 +8,7 @@ public class Performer
     public int? BirthYear { get; set; }
     public string? Residence { get; set; }
     public string? PhotoUrl { get; set; }
+    public Guid? PhotoMediaId { get; set; }
 
     public ICollection<Song> Songs { get; set; } = [];
 

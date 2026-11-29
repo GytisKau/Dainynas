@@ -3,6 +3,7 @@ import type { SongDetails } from '../types'
 import { useApiResource } from '../../hooks/useApiResource'
 import { ArchiveMedia, ArchiveNotice } from '../ArchiveMedia'
 import type { PerformerDetails } from '../../performers/types'
+import PerformerPhoto from '../../performers/PerformerPhoto'
 
 export default function SongInfoCard({
   song, token,
@@ -50,13 +51,15 @@ export default function SongInfoCard({
 
       {performer.status === 'ready' && (
         <div className="mt-4 space-y-3">
-          {performer.data.photoUrl && (
-            <ArchiveMedia
-              key={performer.data.photoUrl}
-              kind="photo"
-              src={performer.data.photoUrl}
-              label={performer.data.name}
-            />
+          {(performer.data.photoMediaId || performer.data.photoUrl) && (
+            <div className="mt-4">
+              <PerformerPhoto
+                photoMediaId={performer.data.photoMediaId}
+                photoUrl={performer.data.photoUrl}
+                label={performer.data.name}
+                token={token}
+              />
+            </div>
           )}
 
           <dl className="space-y-2 text-sm">
