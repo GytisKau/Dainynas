@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { SongDetails } from '../types'
 import { useApiResource } from '../../hooks/useApiResource'
-import { ArchiveMedia, ArchiveNotice } from '../ArchiveMedia'
+import { ArchiveNotice } from '../ArchiveMedia'
 import type { PerformerDetails } from '../../performers/types'
 import PerformerPhoto from '../../performers/PerformerPhoto'
 

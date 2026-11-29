@@ -21,6 +21,8 @@ public class CreateSongDto
 
     [Url]
     public string? AudioUrl { get; set; }
+    
+    public Guid? AudioMediaId { get; set; }
 
     [Range(1, int.MaxValue)]
     public int PerformerId { get; set; }

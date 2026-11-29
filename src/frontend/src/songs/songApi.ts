@@ -2,13 +2,14 @@ import type { SongDetails } from './types'
 
 export type SongPublicationAction = 'submit' | 'unpublish'
 
-type SongInput = {
+export type SongInput = {
   title: string
   performerId: number
   lyrics: string | null
   recordingYear: number | null
   recordingPlace: string | null
   audioUrl: string | null
+  audioMediaId: string | null
   externalArchiveUrl: string | null
 }
 
@@ -22,6 +23,41 @@ const conflictMessages: Record<string, string> = {
     'Paskelbtai dainai pasirink paskelbtą pateikėją.',
   'A moderation request already exists.':
     'Šios dainos pakeitimai jau pateikti moderatoriui.',
+}
+
+export const maxAudioSize = 25 * 1024 * 1024
+
+export async function uploadSongAudio(file: File, token: string): Promise<string> {
+  const body = new FormData()
+  body.append('file', file)
+
+  let response: Response
+
+  try {
+    response = await fetch('/api/song-audio', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    })
+  } catch {
+    throw new Error('Nepavyko įkelti MP3 failo. Patikrink ryšį ir bandyk dar kartą.')
+  }
+
+  if (response.status === 413) {
+    throw new Error('MP3 failas negali būti didesnis nei 25 MiB.')
+  }
+
+  if (response.status === 401) {
+    throw new Error('Sesija baigėsi. Prisijunk iš naujo.')
+  }
+
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new Error(problem?.message ?? `Garso įrašo įkelti nepavyko (HTTP ${response.status}).`)
+  }
+
+  const result: { id: string } = await response.json()
+  return result.id
 }
 
 export async function saveSong(

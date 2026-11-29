@@ -10,6 +10,7 @@ export type SongDetails = Song & {
   recordingYear?: number | string | null
   lyrics?: string | null
   audioUrl?: string | null
+  audioMediaId?: string | null
   externalArchiveUrl?: string | null
   publicationStatus: 'Draft' | 'Pending' | 'Published'
   links: Partial<Record<'update' | 'submit' | 'unpublish' | 'delete' , {

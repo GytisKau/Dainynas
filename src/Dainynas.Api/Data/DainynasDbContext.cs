@@ -13,7 +13,10 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<ModerationRequest> ModerationRequests => Set<ModerationRequest>();
+    
     public DbSet<PerformerPhoto> PerformerPhotos => Set<PerformerPhoto>();
+    public DbSet<SongAudio> SongAudios => Set<SongAudio>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -120,6 +123,17 @@ public class DainynasDbContext(DbContextOptions<DainynasDbContext> options) : Db
             .HasForeignKey(performer => performer.PhotoMediaId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<SongAudio>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(audio => audio.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Song>()
+            .HasOne<SongAudio>()
+            .WithMany()
+            .HasForeignKey(song => song.AudioMediaId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         base.OnModelCreating(modelBuilder);
     }

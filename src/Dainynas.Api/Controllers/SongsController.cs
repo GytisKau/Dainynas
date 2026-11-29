@@ -28,6 +28,19 @@ public class SongsController(DainynasDbContext context) : ControllerBase
     // Helpers
     // --------------------------------------------------
 
+    private async Task<bool> CanAttachAudio(
+        Guid? audioId,
+        string? audioUrl,
+        int userId,
+        Guid? currentAudioId = null)
+    {
+        if (audioId is null) return true;
+        if (!string.IsNullOrWhiteSpace(audioUrl)) return false;
+        if (audioId == currentAudioId) return true;
+
+        return await _context.SongAudios.AnyAsync(audio =>
+            audio.Id == audioId && audio.OwnerId == userId);
+    }
 
     private bool CanRead(Song song)
     {
@@ -63,6 +76,7 @@ public class SongsController(DainynasDbContext context) : ControllerBase
             RecordingPlace = song.RecordingPlace,
             ExternalArchiveUrl = song.ExternalArchiveUrl,
             AudioUrl = song.AudioUrl,
+            AudioMediaId = song.AudioMediaId,
             PerformerId = song.PerformerId,
             PerformerName = performerName,
             PublicationStatus = song.PublicationStatus
@@ -298,6 +312,11 @@ public class SongsController(DainynasDbContext context) : ControllerBase
         if (!CanUsePerformer(performer, userId.Value))
             return NotFound();
 
+        if (!await CanAttachAudio(dto.AudioMediaId, dto.AudioUrl, userId.Value))
+            return BadRequest(new {
+                message = "Pasirink savo įkeltą garso failą arba išorinę nuorodą."
+            });
+
         var song = new Song
         {
             Title = dto.Title.Trim(),
@@ -306,6 +325,7 @@ public class SongsController(DainynasDbContext context) : ControllerBase
             RecordingPlace = dto.RecordingPlace,
             ExternalArchiveUrl = dto.ExternalArchiveUrl,
             AudioUrl = dto.AudioUrl,
+            AudioMediaId = dto.AudioMediaId,
             PerformerId = performer.Id,
             Performer = performer,
             OwnerId = userId.Value,
@@ -347,12 +367,9 @@ public class SongsController(DainynasDbContext context) : ControllerBase
             return Unauthorized();
 
         if (string.IsNullOrWhiteSpace(dto.Title))
-        {
-            return BadRequest(new
-            {
+            return BadRequest(new {
                 message = "Title is required."
             });
-        }
 
         dto.Title = dto.Title.Trim();
 
@@ -373,14 +390,18 @@ public class SongsController(DainynasDbContext context) : ControllerBase
         if (!User.CanManage(song.OwnerId))
             return Forbid();
 
-        if (song.PublicationStatus ==
-            PublicationStatus.Pending)
-        {
-            return Conflict(new
-            {
+        if (song.PublicationStatus == PublicationStatus.Pending)
+            return Conflict(new {
                 message = "Song is awaiting moderation."
             });
-        }
+
+        if (!dto.HasAudioMediaId && string.IsNullOrWhiteSpace(dto.AudioUrl))
+            dto.AudioMediaId = song.AudioMediaId;
+
+        if (!await CanAttachAudio(dto.AudioMediaId, dto.AudioUrl, userId.Value, song.AudioMediaId))
+            return BadRequest(new {
+                message = "Pasirink savo įkeltą garso failą arba išorinę nuorodą."
+            });
 
         var performer = await _context.Performers
             .FindAsync(dto.PerformerId);
@@ -397,8 +418,7 @@ public class SongsController(DainynasDbContext context) : ControllerBase
         if (!CanUsePerformer(performer, userId.Value))
             return NotFound();
 
-        if (song.PublicationStatus ==
-            PublicationStatus.Draft)
+        if (song.PublicationStatus == PublicationStatus.Draft)
         {
             song.Title = dto.Title;
             song.Lyrics = dto.Lyrics;
@@ -406,6 +426,7 @@ public class SongsController(DainynasDbContext context) : ControllerBase
             song.RecordingPlace = dto.RecordingPlace;
             song.ExternalArchiveUrl = dto.ExternalArchiveUrl;
             song.AudioUrl = dto.AudioUrl;
+            song.AudioMediaId = dto.AudioMediaId;
             song.PerformerId = dto.PerformerId;
 
             await _context.SaveChangesAsync();

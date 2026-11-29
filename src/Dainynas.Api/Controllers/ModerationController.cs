@@ -343,6 +343,8 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
         song.RecordingPlace = dto.RecordingPlace;
         song.ExternalArchiveUrl = dto.ExternalArchiveUrl;
         song.AudioUrl = dto.AudioUrl;
+        if (dto.HasAudioMediaId || !string.IsNullOrWhiteSpace(dto.AudioUrl))
+            song.AudioMediaId = dto.AudioMediaId;
         song.PerformerId = dto.PerformerId;
 
         return null;

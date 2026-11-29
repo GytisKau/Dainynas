@@ -1,11 +1,11 @@
+import { useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router'
 import SongInfoCard from './SongInfoCard'
 import SongComments from './SongComments'
-import { ArchiveMedia } from '../ArchiveMedia'
 import { useApiResource } from '../../hooks/useApiResource'
 import type { SongDetails } from '../types'
 import SongPublication from './SongPublication'
-import { useState } from 'react'
+import SongAudio from '../SongAudio'
 
 export default function SongPage({ token }: { token?: string }) {
   const { songId } = useParams()
@@ -108,16 +108,12 @@ function SongContent({
       </header>
 
       <section aria-label="Garso įrašas" className="mt-6">
-        {song.audioUrl ? (
-          <ArchiveMedia
-            key={song.audioUrl}
-            kind="audio"
-            src={song.audioUrl}
-            label={`Dainos „${song.title}“ garso įrašas`}
-          />
-        ) : (
-          <p className="text-sm text-muted">Garso įrašo nėra.</p>
-        )}
+        <SongAudio
+          audioMediaId={song.audioMediaId}
+          audioUrl={song.audioUrl}
+          label={`Dainos „${song.title}“ garso įrašas`}
+          token={token}
+        />
       </section>
 
       <section className="mt-8">

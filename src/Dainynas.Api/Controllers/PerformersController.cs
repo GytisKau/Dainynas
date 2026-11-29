@@ -667,6 +667,7 @@ public class PerformersController(DainynasDbContext context) : ControllerBase
                 RecordingPlace = s.RecordingPlace,
                 ExternalArchiveUrl = s.ExternalArchiveUrl,
                 AudioUrl = s.AudioUrl,
+                AudioMediaId = s.AudioMediaId,
                 PublicationStatus = s.PublicationStatus,
                 PerformerId = s.PerformerId,
                 PerformerName = s.Performer.Name

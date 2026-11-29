@@ -259,6 +259,9 @@ namespace Dainynas.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("AudioMediaId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("AudioUrl")
                         .HasColumnType("text");
 
@@ -290,11 +293,32 @@ namespace Dainynas.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AudioMediaId");
+
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("PerformerId");
 
                     b.ToTable("Songs");
+                });
+
+            modelBuilder.Entity("Dainynas.Api.Models.SongAudio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("SongAudios");
                 });
 
             modelBuilder.Entity("Dainynas.Api.Models.User", b =>
@@ -429,6 +453,11 @@ namespace Dainynas.Api.Migrations
 
             modelBuilder.Entity("Dainynas.Api.Models.Song", b =>
                 {
+                    b.HasOne("Dainynas.Api.Models.SongAudio", null)
+                        .WithMany()
+                        .HasForeignKey("AudioMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Dainynas.Api.Models.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -443,6 +472,15 @@ namespace Dainynas.Api.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("Performer");
+                });
+
+            modelBuilder.Entity("Dainynas.Api.Models.SongAudio", b =>
+                {
+                    b.HasOne("Dainynas.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Dainynas.Api.Models.Album", b =>

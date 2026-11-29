@@ -5,8 +5,10 @@ import { useToast } from '../components/useToast'
 import type { SongDetails } from './types'
 import { fieldClass, primaryButton } from './songFormStyles'
 import { createPerformer } from '../performers/performerApi'
-import { saveSong } from './songApi'
+import { maxAudioSize, saveSong, uploadSongAudio } from './songApi'
 import SongPerformerFields, { type OptionsState } from './SongPerformerFields'
+
+type AudioMode = 'keep' | 'file' | 'url' | 'none'
 
 type SongFormProps = {
   token: string
@@ -23,6 +25,12 @@ export default function SongFormDialog({ token, song, onSaved, onClose }: SongFo
   const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const [audioMode, setAudioMode] = useState<AudioMode>(
+    song?.audioMediaId ? 'keep' : song?.audioUrl ? 'url' : 'none',
+  )
+
+  const uploadedAudio = useRef<{ file: File; id: string } | null>(null)
 
   const [performerMode, setPerformerMode] = useState<'existing' | 'new'>('existing')
   const [createdPerformer, setCreatedPerformer] = useState<PerformerOption | null>(null)
@@ -115,6 +123,14 @@ export default function SongFormDialog({ token, song, onSaved, onClose }: SongFo
       return
     }
 
+    const fileInput = event.currentTarget.elements.namedItem('audioFile') as HTMLInputElement | null
+    const file = fileInput?.files?.[0]
+
+    if (audioMode === 'file' && (!file || file.size === 0 || file.size > maxAudioSize)) {
+      setError('Pasirink iki 25 MiB dydžio MP3 failą.')
+      return
+    }
+
     setSaving(true)
     setError('')
 
@@ -125,6 +141,17 @@ export default function SongFormDialog({ token, song, onSaved, onClose }: SongFo
 
         // Jei dainos išsaugoti nepavyks, kitam bandymui jau turime pateikėjo ID.
         setCreatedPerformer(performer)
+      }
+
+      let audioMediaId = audioMode === 'keep' ? song?.audioMediaId ?? null : null
+
+      if (audioMode === 'file' && file) {
+        if (uploadedAudio.current?.file !== file) {
+          const id = await uploadSongAudio(file, token)
+          uploadedAudio.current = { file, id }
+        }
+
+        audioMediaId = uploadedAudio.current.id
       }
 
       const result = await saveSong(
@@ -138,7 +165,8 @@ export default function SongFormDialog({ token, song, onSaved, onClose }: SongFo
           lyrics: text('lyrics') || null,
           recordingYear: year ? Number(year) : null,
           recordingPlace: text('recordingPlace') || null,
-          audioUrl: text('audioUrl') || null,
+          audioUrl: audioMode === 'url' ? text('audioUrl') : null,
+          audioMediaId,
           externalArchiveUrl: text('externalArchiveUrl') || null,
         },
       )
@@ -250,9 +278,47 @@ export default function SongFormDialog({ token, song, onSaved, onClose }: SongFo
           </label>
 
           <label className="grid gap-1">
-            Garso įrašo nuoroda
-            <input name="audioUrl" type="url" defaultValue={song?.audioUrl ?? ''} className={fieldClass} />
+            Garso įrašas
+            <select
+              value={audioMode}
+              onChange={(event) => setAudioMode(event.target.value as AudioMode)}
+              className={fieldClass}
+            >
+              <option value="none">Be garso įrašo</option>
+              {song?.audioMediaId && (
+                <option value="keep">Palikti esamą garso įrašą</option>
+              )}
+              <option value="file">Įkelti MP3 failą</option>
+              <option value="url">Naudoti išorinę nuorodą</option>
+            </select>
           </label>
+
+          {audioMode === 'file' && (
+            <label className="grid gap-1">
+              MP3 failas (iki 25 MiB)
+              <input
+                type="file"
+                name="audioFile"
+                accept=".mp3,audio/mpeg"
+                required
+                className={fieldClass}
+              />
+            </label>
+          )}
+
+          {audioMode === 'url' && (
+            <label className="grid gap-1">
+              Garso įrašo nuoroda
+              <input
+                name="audioUrl"
+                type="url"
+                required
+                placeholder="https://…"
+                defaultValue={song?.audioUrl ?? ''}
+                className={fieldClass}
+              />
+            </label>
+          )}
 
           <label className="grid gap-1">
             Nuoroda į archyvą

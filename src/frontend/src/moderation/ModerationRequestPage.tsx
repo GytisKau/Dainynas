@@ -9,11 +9,12 @@ import { ArchiveMedia } from '../songs/ArchiveMedia'
 import SongList from '../songs/SongList'
 import type { SongDetails } from '../songs/types'
 import PerformerPhoto from '../performers/PerformerPhoto'
+import SongAudio from '../songs/SongAudio'
 
 const fieldLabels: Record<string, string> = {
   title: 'Pavadinimas', lyrics: 'Dainos tekstas', recordingYear: 'Įrašymo metai',
   recordingPlace: 'Įrašymo vieta', externalArchiveUrl: 'Nuoroda į archyvą',
-  audioUrl: 'Garso įrašo nuoroda', performerId: 'Pateikėjas', name: 'Vardas',
+  audioUrl: 'Garso įrašo nuoroda', audioMediaId: 'Įkeltas garso įrašas', performerId: 'Pateikėjas', name: 'Vardas',
   birthYear: 'Gimimo metai', residence: 'Gyvenamoji vieta', photoUrl: 'Nuotraukos nuoroda', photoMediaId: 'Įkelta nuotrauka',
   description: 'Aprašymas', songIds: 'Dainų ID eilės tvarka',
 }
@@ -88,16 +89,12 @@ function EntityContent({ entity, token }: { entity: ReviewedEntity; token: strin
         {recording && <p className="mt-1 text-sm text-muted">Įrašyta: {recording}</p>}
       </div>
 
-      {entity.audioUrl ? (
-        <ArchiveMedia
-          key={entity.audioUrl}
-          kind="audio"
-          src={entity.audioUrl}
-          label={`Dainos „${entity.title}“ garso įrašas`}
-        />
-      ) : (
-        <p className="text-sm text-muted">Garso įrašo nėra.</p>
-      )}
+      <SongAudio
+        audioMediaId={entity.audioMediaId}
+        audioUrl={entity.audioUrl}
+        label={`Dainos „${entity.title}“ garso įrašas`}
+        token={token}
+      />
 
       <div>
         <h3 className="font-semibold">Dainos tekstas</h3>
@@ -202,7 +199,13 @@ function Proposal({ data, token }: {
           <div key={field} className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]">
             <dt className="font-semibold">{fieldLabels[field] ?? field}</dt>
             <dd className="min-w-0 space-y-2 wrap-anywhere whitespace-pre-line">
-              {field === 'photoMediaId' && typeof value === 'string' ? (
+              {field === 'audioMediaId' && typeof value === 'string' ? (
+                <SongAudio
+                  audioMediaId={value}
+                  label="Siūlomas dainos garso įrašas"
+                  token={token}
+                />
+              ) : field === 'photoMediaId' && typeof value === 'string' ? (
                 <div className="max-w-xs">
                   <PerformerPhoto photoMediaId={value} label="Siūloma pateikėjo nuotrauka" token={token} />
                 </div>

@@ -9,7 +9,9 @@ public class Song
     public int? RecordingYear { get; set; }
     public string? RecordingPlace { get; set; }
     public string? ExternalArchiveUrl { get; set; }
+    
     public string? AudioUrl { get; set; }
+    public Guid? AudioMediaId { get; set; }
 
     public int PerformerId { get; set; }
     public Performer Performer { get; set; } = null!;
