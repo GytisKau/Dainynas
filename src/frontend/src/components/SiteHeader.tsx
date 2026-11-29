@@ -86,6 +86,10 @@ export default function SiteHeader({
     }
   }
 
+  const activeLinkClass = isAdmin
+    ? 'bg-hover font-semibold text-accent'
+    : 'bg-surface font-semibold text-accent dark:bg-white dark:text-neutral-900'
+
   return (
     <header className="border-b border-line bg-chrome" onKeyDown={handleKeyDown}>
       <div className="mx-auto grid w-full max-w-308 grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-2 md:grid-cols-[1fr_auto_1fr]">
@@ -128,9 +132,7 @@ export default function SiteHeader({
                     aria-current={currentPage ? 'page' : active ? 'location' : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors ${
-                      active
-                        ? 'bg-surface font-semibold text-accent dark:bg-white dark:text-neutral-900'
-                        : 'text-muted hover:bg-hover hover:text-ink'
+                      active ? activeLinkClass : 'text-muted hover:bg-hover hover:text-ink'
                     }`}
                   >
                     <Icon path={icon} />

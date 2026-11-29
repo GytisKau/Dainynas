@@ -119,7 +119,7 @@ export default function ModerationPage({ token }: { token: string }) {
 
   return (
     <main className="mx-auto w-full max-w-308 flex-1 px-4 py-8">
-      <h1 className="text-3xl font-semibold text-moderator">Moderavimo užklausos</h1>
+      <h1 className="text-3xl font-semibold text-accent">Moderavimo užklausos</h1>
       <div className="my-5 grid gap-4 sm:max-w-xl sm:grid-cols-2">
         <label>Būsena
           <select className={selectClass} value={status} onChange={(e) => setFilter('status', e.target.value)}>
@@ -175,8 +175,8 @@ export default function ModerationPage({ token }: { token: string }) {
                           <Link
                             to={{ pathname: `/moderavimas/${item.id}`, search: params.toString() }}
                             aria-label={`Atverti užklausą #${item.id}`}
-                            className="rounded font-semibold text-blue-700 underline-offset-4
-                                      after:absolute after:inset-0 hover:underline dark:text-blue-300"
+                            className="rounded font-semibold text-accent underline-offset-4
+                                      after:absolute after:inset-0 hover:underlin"
                           >
                             #{item.id}
                           </Link>

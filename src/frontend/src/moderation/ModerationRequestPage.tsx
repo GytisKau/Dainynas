@@ -16,7 +16,7 @@ const fieldLabels: Record<string, string> = {
   birthYear: 'Gimimo metai', residence: 'Gyvenamoji vieta', photoUrl: 'Nuotraukos nuoroda',
   description: 'Aprašymas', songIds: 'Dainų ID eilės tvarka',
 }
-const buttonClass = 'min-h-11 rounded-lg border border-field-border px-4 font-semibold enabled:hover:bg-hover disabled:opacity-50'
+const buttonClass = 'min-h-11 rounded-lg border border-field-border px-4 font-semibold enabled:cursor-pointer enabled:hover:bg-hover disabled:opacity-50'
 
 const entityApiPaths = {
   Performer: '/api/Performers',
@@ -150,7 +150,7 @@ function EntityPreview({ item, token }: { item: ModerationRequest; token: string
 
       <Link
         to={`${entityPaths[item.entityType]}/${item.entityId}`}
-        className="inline-block font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
+        className="inline-block font-medium text-accent underline underline-offset-4"
       >
         Atverti įrašo puslapį
       </Link>
@@ -182,7 +182,7 @@ function ProposedPerformer({ id, token }: { id: number | string; token: string }
   return (
     <Link
       to={`${entityPaths.Performer}/${id}`}
-      className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
+      className="font-medium text-accent underline underline-offset-4"
     >
       {catalog.data.name}
     </Link>
@@ -234,7 +234,7 @@ export default function ModerationRequestPage({ token }: { token: string }) {
   return (
     <main className="mx-auto w-full max-w-308 flex-1 px-4 py-8">
       <Link className="underline underline-offset-4" to={{ pathname: '/moderavimas', search }}>Grįžti į moderavimo eilę</Link>
-      <h1 className="my-4 text-3xl font-semibold text-moderator">Užklausa #{requestId}</h1>
+      <h1 className="my-4 text-3xl font-semibold text-accent">Užklausa #{requestId}</h1>
       <RequestDetails key={requestId} token={token} id={requestId ?? ''} />
     </main>
   )

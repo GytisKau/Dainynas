@@ -148,7 +148,7 @@ export default function AdminUsersPage({ token }: { token: string }) {
 
   return (
     <main className="mx-auto w-full max-w-308 flex-1 px-4 py-8">
-      <h1 className="text-3xl font-semibold">Naudotojai</h1>
+      <h1 className="text-3xl font-semibold text-accent">Naudotojai</h1>
 
       <form
         key={params.toString()}
@@ -187,8 +187,8 @@ export default function AdminUsersPage({ token }: { token: string }) {
 
         <button
           type="submit"
-          className="min-h-11 cursor-pointer rounded-lg border border-field-border px-4
-                     font-semibold hover:bg-hover"
+          className="min-h-11 cursor-pointer rounded-lg bg-accent px-4
+                    font-semibold text-on-accent transition-colors hover:bg-accent-hover"
         >
           Ieškoti
         </button>

@@ -1,52 +1,98 @@
 @import "tailwindcss";
 
 @theme {
-  --color-page: #f8f8f4;
-  --color-surface: #ffffff;
-  --color-chrome: #eeefe7;
-  --color-field: #ffffff;
-  --color-ink: #20231b;
-  --color-muted: #52584a;
-  --color-line: #d4d7cc;
-  --color-field-border: #757c6c;
-  --color-hover: #e6e9dd;
+  --color-page: light-dark(
+    color-mix(in oklab, var(--neutral) 5%, white),
+    color-mix(in oklab, var(--neutral) 22%, black)
+  );
+  --color-surface: light-dark(
+    white,
+    color-mix(in oklab, var(--neutral) 29%, black)
+  );
+  --color-chrome: light-dark(
+    color-mix(in oklab, var(--neutral) 13%, white),
+    color-mix(in oklab, var(--neutral) 36%, black)
+  );
+  --color-field: light-dark(
+    white,
+    color-mix(in oklab, var(--neutral) 34%, black)
+  );
+  --color-ink: light-dark(
+    color-mix(in oklab, var(--neutral) 45%, black),
+    color-mix(in oklab, var(--neutral) 6%, white)
+  );
+  --color-muted: light-dark(
+    color-mix(in oklab, var(--neutral) 73%, black),
+    color-mix(in oklab, var(--neutral) 55%, white)
+  );
+  --color-line: light-dark(
+    color-mix(in oklab, var(--neutral) 30%, white),
+    color-mix(in oklab, var(--neutral) 52%, black)
+  );
+  --color-field-border: light-dark(
+    color-mix(in oklab, var(--neutral) 94%, black),
+    var(--neutral)
+  );
 
-  --color-accent: #789436;
-  --color-accent-hover: #6B8430;
-  --color-on-accent: #ffffff;
+  --color-moderator: light-dark(
+    var(--moderator-base),
+    color-mix(in oklab, var(--moderator-base), white 43%)
+  );
+}
 
-  --color-moderator: #1d4ed8;
+@theme inline {
+  --color-accent: var(--role-accent);
+  --color-accent-hover: var(--role-accent-hover);
+  --color-on-accent: var(--role-on-accent);
+  --color-hover: var(--role-hover);
 }
 
 @layer base {
   :root {
     @apply scheme-light-dark;
+
+    --default-base: #617a2d;
+    --moderator-base: #1d4ed8;
+    --admin-base: #c3313b;
+
+    --neutral: color-mix(in oklab, var(--default-base) 18%, gray);
+    --role-base: var(--default-base);
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --color-page: #090909;
-      --color-surface: #101010;
-      --color-chrome: #191919;
-      --color-field: #171717;
-      --color-ink: #f5f5f5;
-      --color-muted: #b8b8b8;
-      --color-line: #303030;
-      --color-field-border: #737373;
-      --color-hover: #262626;
+  [data-role="Moderator"] {
+    --role-base: var(--moderator-base);
+  }
 
-      --color-accent: #abc767;
-      --color-accent-hover: #c3dc79;
-      --color-on-accent: #162006;
+  [data-role="Admin"] {
+    --role-base: var(--admin-base);
+  }
 
-      --color-moderator: #93c5fd;
-    }
+  :root,
+  [data-role="Moderator"],
+  [data-role="Admin"] {
+    --role-accent: oklch(
+      from light-dark(
+        var(--role-base),
+        color-mix(in oklab, var(--role-base), white 30%)
+      )
+      l calc(c * 1.6) h
+    );
 
-    [data-role="Moderator"] {
-      --color-accent: var(--color-moderator);
-      --color-accent-hover: light-dark(#1e40af, #bfdbfe);
-      --color-on-accent: light-dark(#ffffff, #0f172a);
-    }
+    --role-accent-hover: light-dark(
+      color-mix(in oklab, var(--role-accent), black 16%),
+      color-mix(in oklab, var(--role-accent), white 18%)
+    );
+
+    --role-on-accent: light-dark(
+      white,
+      color-mix(in oklab, var(--role-base), black 85%)
+    );
+
+    --role-hover: color-mix(
+      in oklab,
+      var(--role-accent) 9%,
+      var(--color-surface)
+    );
   }
 
   body {
