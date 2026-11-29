@@ -10,6 +10,8 @@ const iconPaths = {
   moveDown: 'M12 5v14 M6 13l6 6 6-6',
   approve: 'M4 12l5 5L20 6',
   reject: 'M6 6l12 12 M18 6 6 18',
+  block: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3',
+  unblock: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 7.5-2',
 }
 
 export type RowAction = {

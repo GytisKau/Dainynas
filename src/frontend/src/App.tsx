@@ -15,10 +15,14 @@ import AlbumCatalogPage from './albums/catalog/AlbumCatalogPage'
 import ModerationPage from './moderation/ModerationPage'
 import ModerationRequestPage from './moderation/ModerationRequestPage'
 
+import AdminUsersPage from './admin/AdminUsersPage'
+
 export default function App() {
   const { session, saveSession, logout, loggingOut, message, restoreFailed, restoring } = useAuthSession()
 
   const canModerate = session?.role === 'Moderator' || session?.role === 'Admin'
+  const isAdmin = session?.role === 'Admin'
+
 
   if (restoring) {
     return (
@@ -47,6 +51,7 @@ export default function App() {
     <div data-role={session?.role} className="flex min-h-dvh flex-col bg-page font-sans text-ink">
       <SiteHeader 
         canModerate={canModerate}
+        isAdmin={isAdmin}
         signedIn={session !== null}
         loggingOut={loggingOut}
         onLogout={logout}
@@ -91,7 +96,8 @@ export default function App() {
           path="/albumai/:albumId"
           element={<AlbumPage token={session?.token} />}
         />
-
+        
+        {/* Moderavimas */}
         <Route path="/moderavimas" element={canModerate
           ? <ModerationPage token={session.token} />
           : <Navigate to={session ? '/' : '/prisijungti'} replace />}
@@ -100,6 +106,15 @@ export default function App() {
           ? <ModerationRequestPage token={session.token} />
           : <Navigate to={session ? '/' : '/prisijungti'} replace />}
         />
+
+        {/* Administratorius */}
+        <Route
+          path="/administravimas/naudotojai"
+          element={isAdmin
+            ? <AdminUsersPage token={session.token} />
+            : <Navigate to={session ? '/' : '/prisijungti'} replace />}
+        />
+
 
         {/* Autentifikacija */}
         <Route path="/prisijungti" element={ session
