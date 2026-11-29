@@ -12,6 +12,7 @@ const iconPaths = {
   reject: 'M6 6l12 12 M18 6 6 18',
   block: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3',
   unblock: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 7.5-2',
+  revokeSessions: 'M9 4H4v16h5 M10 12h11 M17 8l4 4-4 4',
 }
 
 export type RowAction = {
