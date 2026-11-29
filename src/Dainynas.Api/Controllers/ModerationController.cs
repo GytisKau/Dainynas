@@ -32,13 +32,43 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
                 : null;
     }
 
-    private static ModerationRequestDto ToDto(ModerationRequest request)
+    private sealed record RequestWithName(
+    ModerationRequest Request,
+    string? EntityName);
+
+    private IQueryable<RequestWithName> WithEntityName(
+        IQueryable<ModerationRequest> requests)
     {
+        return requests.Select(r => new RequestWithName(
+            r,
+            r.EntityType == ModerationEntityTypes.Performer
+                ? _context.Performers
+                    .Where(p => p.Id == r.EntityId)
+                    .Select(p => p.Name)
+                    .FirstOrDefault()
+                : r.EntityType == ModerationEntityTypes.Album
+                    ? _context.Albums
+                        .Where(a => a.Id == r.EntityId)
+                        .Select(a => a.Title)
+                        .FirstOrDefault()
+                    : r.EntityType == ModerationEntityTypes.Song
+                        ? _context.Songs
+                            .Where(s => s.Id == r.EntityId)
+                            .Select(s => s.Title)
+                            .FirstOrDefault()
+                        : null));
+    }
+
+    private static ModerationRequestDto ToDto(RequestWithName row)
+    {
+        var request = row.Request;
+
         return new ModerationRequestDto
         {
             Id = request.Id,
             EntityType = request.EntityType,
             EntityId = request.EntityId,
+            EntityName = row.EntityName,
             RequestType = request.RequestType,
             Status = request.Status,
             ProposedData = request.ProposedDataJson is null
@@ -101,12 +131,13 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
 
         var totalItems = await query.CountAsync();
 
-        var requests = await query
+        var pageQuery = query
             .OrderByDescending(r => r.SubmittedAt)
             .ThenByDescending(r => r.Id)
             .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
+            .Take(pageSize);
+
+        var requests = await WithEntityName(pageQuery).ToListAsync();
 
         return Ok(new
         {
@@ -126,9 +157,11 @@ public class ModerationController(DainynasDbContext context) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetRequest(int id)
     {
-        var request = await _context.ModerationRequests
+        var query = _context.ModerationRequests
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .Where(r => r.Id == id);
+
+        var request = await WithEntityName(query).FirstOrDefaultAsync();
 
         if (request is null)
         {

@@ -44,7 +44,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-page font-sans text-ink">
+    <div data-role={session?.role} className="flex min-h-dvh flex-col bg-page font-sans text-ink">
       <SiteHeader 
         canModerate={canModerate}
         signedIn={session !== null}

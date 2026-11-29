@@ -1,5 +1,5 @@
 export const entities = { Song: 'Daina', Performer: 'Pateikėjas', Album: 'Albumas' }
-export const statuses = { Pending: 'Laukiama sprendimo', Approved: 'Patvirtinta', Rejected: 'Atmesta' }
+export const statuses = { Pending: 'Nenuspręsta', Approved: 'Patvirtinta', Rejected: 'Atmesta' }
 export const requestTypes = { Publish: 'Publikavimas', Update: 'Pakeitimai' }
 export const entityPaths = { Song: '/dainos', Performer: '/pateikejai', Album: '/albumai' }
 export const requestsUrl = '/api/moderation/requests'
@@ -8,6 +8,7 @@ export type ModerationRequest = {
   id: number
   entityType: keyof typeof entities
   entityId: number
+  entityName: string | null
   requestType: keyof typeof requestTypes
   status: keyof typeof statuses
   submittedAt: string

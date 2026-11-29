@@ -14,6 +14,8 @@
   --color-accent: #789436;
   --color-accent-hover: #6B8430;
   --color-on-accent: #ffffff;
+
+  --color-moderator: #1d4ed8;
 }
 
 @layer base {
@@ -36,6 +38,14 @@
       --color-accent: #abc767;
       --color-accent-hover: #c3dc79;
       --color-on-accent: #162006;
+
+      --color-moderator: #93c5fd;
+    }
+
+    [data-role="Moderator"] {
+      --color-accent: var(--color-moderator);
+      --color-accent-hover: light-dark(#1e40af, #bfdbfe);
+      --color-on-accent: light-dark(#ffffff, #0f172a);
     }
   }
 
