@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import type { ModerationField, ModerationRequestDetails } from './moderation'
 
 const fieldLabels: Record<string, string> = {
@@ -10,92 +9,133 @@ const fieldLabels: Record<string, string> = {
   audioMediaId: 'Įkelto garso įrašo ID', description: 'Aprašymas', songIds: 'Albumo dainos',
 }
 
-type TableProps = {
-  caption: string
-  fields: ModerationField[] | null
-  other?: ModerationField[] | null
-  unavailable: string
-}
+function FieldValue({ field, other }: {
+  field?: ModerationField
+  other?: ModerationField
+}) {
+  if (!field) return <span className="text-muted">—</span>
 
-function VersionTable({ caption, fields, other, unavailable }: TableProps) {
-  return (
-    <table className="w-full table-fixed self-start border-collapse rounded-xl bg-surface text-left">
-      <caption className="pb-2 text-left text-xl font-semibold">{caption}</caption>
-      <tbody>
-        {!fields && <tr><td className="border border-line p-3 text-muted">{unavailable}</td></tr>}
-        {fields?.map(({ key, values }) => {
-          const otherValues = other?.find((field) => field.key === key)?.values
-          const changed = otherValues !== undefined && (
-            otherValues.length !== values.length || values.some((value, i) => value !== otherValues[i])
-          )
-
-          return (
-            <tr key={key} className={changed ? 'bg-hover' : undefined}>
-              <th scope="row" className="w-2/5 border border-line p-3 align-top font-medium wrap-anywhere">
-                {fieldLabels[key] ?? key}
-                {changed && <span className="mt-1 block text-sm font-semibold text-accent">Pakeista</span>}
-              </th>
-              <td className="border border-line p-3 align-top wrap-anywhere whitespace-pre-wrap">
-                {key === 'songIds' && values.length > 0 ? (
-                  <ol className="list-decimal space-y-1 pl-5">
-                    {values.map((song, i) => (
-                      <li key={song} className={changed && otherValues?.[i] !== song ? 'font-semibold' : undefined}>
-                        {song}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <span className={changed ? 'font-semibold' : undefined}>
-                    {values[0] ?? (key === 'songIds' ? 'Dainų nėra' : 'Nenurodyta')}
-                  </span>
-                )}
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
-  )
-}
-
-export default function ReviewTables({ item }: { item: ModerationRequestDetails }) {
-  const { original, proposed, historicalFallback } = item.review
-
-  if (item.requestType === 'Publish') {
+  if (field.values.length === 0) {
     return (
-      <section className="mt-5 max-w-3xl">
-        {historicalFallback && (
-          <p className="mb-2 text-muted">Pateikimo metu buvusi įrašo versija šiai užklausai neišsaugota.</p>
-        )}
-        <VersionTable
-          caption={historicalFallback ? 'Dabartinė įrašo versija' : 'Publikuoti pateiktas įrašas'}
-          fields={original}
-          unavailable="Įrašo duomenų nėra."
-        />
-      </section>
+      <span className="text-muted">
+        {field.key === 'songIds' ? 'Dainų nėra' : 'Nenurodyta'}
+      </span>
     )
   }
 
+  if (field.key === 'songIds') {
+    return (
+      <ol className="list-decimal space-y-1 pl-5">
+        {field.values.map((song, index) => (
+          <li
+            key={song}
+            className={other && song !== other.values[index] ? 'font-semibold' : undefined}
+          >
+            {song}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  return <span className="whitespace-pre-wrap">{field.values[0]}</span>
+}
+
+const cellClass = 'px-3 py-2 align-top wrap-anywhere'
+
+export default function ReviewTables({ item }: { item: ModerationRequestDetails }) {
+  const { original, proposed, historicalFallback } = item.review
+  const comparing = item.requestType === 'Update'
+
+  const before = new Map(original?.map((field) => [field.key, field]))
+  const after = new Map(proposed?.map((field) => [field.key, field]))
+  const keys = [...new Set([...before.keys(), ...after.keys()])]
+
+  const caption = comparing
+    ? 'Įrašo pakeitimai'
+    : historicalFallback ? 'Dabartinė įrašo versija' : 'Publikuoti pateiktas įrašas'
+
   return (
-    <section
-      className="mt-5 grid min-w-0 gap-5 md:grid-cols-2 md:gap-y-0"
-      style={{ '--review-rows': 1 + Math.max(original?.length ?? 1, proposed?.length ?? 1) } as CSSProperties}
-      data-review-comparison=""
-    >
-      <VersionTable
-        caption="Pradinė įrašo versija"
-        fields={original}
-        other={proposed}
-        unavailable={historicalFallback
-          ? 'Šiai užklausai pradinė įrašo versija neišsaugota.'
-          : 'Pradinės įrašo versijos duomenų nėra.'}
-      />
-      <VersionTable
-        caption="Siūloma įrašo versija"
-        fields={proposed}
-        other={original}
-        unavailable="Siūlomos įrašo versijos duomenų nėra."
-      />
+    <section className={comparing ? 'mt-5' : 'mt-5 max-w-3xl'}>
+      {!comparing && historicalFallback && (
+        <p className="mb-2 text-sm text-muted">
+          Pateikimo metu buvusi įrašo versija šiai užklausai neišsaugota.
+        </p>
+      )}
+
+      {comparing && !original && (
+        <p className="mb-2 text-sm text-muted">
+          {historicalFallback
+            ? 'Šiai užklausai pradinė įrašo versija neišsaugota.'
+            : 'Pradinės įrašo versijos duomenų nėra.'}
+        </p>
+      )}
+
+      {comparing && !proposed && (
+        <p className="mb-2 text-sm text-muted">Siūlomos įrašo versijos duomenų nėra.</p>
+      )}
+
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table
+          className={`w-full table-fixed border-collapse bg-surface text-sm text-left ${
+            comparing ? 'min-w-lg' : ''
+          }`}
+        >
+          <caption className="sr-only">{caption}</caption>
+
+          <thead className="border-b border-line bg-chrome text-muted">
+            <tr>
+              <th scope="col" className={`${cellClass} w-1/3 font-semibold`}>Laukas</th>
+              <th scope="col" className={`${cellClass} font-semibold`}>
+                {comparing ? 'Prieš pakeitimą' : 'Reikšmė'}
+              </th>
+              {comparing && (
+                <th scope="col" className={`${cellClass} font-semibold`}>Po pakeitimo</th>
+              )}
+            </tr>
+          </thead>
+
+          <tbody className='divide-y divide-line'>
+            {keys.map((key) => {
+              const left = before.get(key)
+              const right = after.get(key)
+              const changed = comparing && original != null && proposed != null && (
+                left?.values.length !== right?.values.length ||
+                left?.values.some((value, index) => value !== right?.values[index])
+              )
+
+              return (
+                <tr key={key}>
+                  <th
+                    scope="row"
+                    className={`${cellClass} ${changed ? 'font-semibold text-accent' : 'font-medium'}`}
+                  >
+                    {fieldLabels[key] ?? key}
+                  </th>
+
+                  <td className={cellClass}>
+                    <FieldValue field={left} other={right} />
+                  </td>
+
+                  {comparing && (
+                    <td className={cellClass}>
+                      <FieldValue field={right} other={left} />
+                    </td>
+                  )}
+                </tr>
+              )
+            })}
+
+            {keys.length === 0 && (
+              <tr>
+                <td colSpan={comparing ? 3 : 2} className={`${cellClass} text-muted`}>
+                  Įrašo duomenų nėra.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
