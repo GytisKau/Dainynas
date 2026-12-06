@@ -38,8 +38,6 @@ services:
       Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
       Admin__Email: ${ADMIN_EMAIL:?Admin email is required}
       Admin__Password: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
-      Moderator__Email: ${MODERATOR_EMAIL:?Moderator email is required}
-      Moderator__Password: ${MODERATOR_PASSWORD:?Moderator password is required}
       Jwt__Issuer: "Dainynas.Api"
       Jwt__Audience: "Dainynas.Client"
     ports:

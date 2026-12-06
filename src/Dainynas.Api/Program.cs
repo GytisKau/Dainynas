@@ -174,11 +174,6 @@ using (var scope = app.Services.CreateScope())
         builder.Configuration
     );
 
-    await ModeratorSeeder.SeedAsync(
-        scope.ServiceProvider,
-        builder.Configuration
-    );
-
     if (app.Environment.IsDevelopment() &&
         scope.ServiceProvider.GetService<BlobContainerClient>() is { } mediaContainer)
     {

@@ -27,7 +27,7 @@
     <DockerfilePath>$(MSBuildProjectDirectory)/../../Dockerfile</DockerfilePath>
     <ContainerBuildContext>$(MSBuildProjectDirectory)/../..</ContainerBuildContext>
     <ContainerRepository>dainynas</ContainerRepository>
-    <ContainerImageTag>v1</ContainerImageTag>
+    <ContainerImageTag>latest</ContainerImageTag>
   </PropertyGroup>
   
 </Project>
