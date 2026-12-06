@@ -140,3 +140,75 @@
     overflow-y: auto;
   }
 }
+
+/* Abi to paties lauko reikšmės prasideda vienodame aukštyje net kai tekstas ilgas. */
+@media (width >= 48rem) {
+  @supports (grid-template-rows: subgrid) {
+    [data-review-comparison] {
+      grid-template-rows: repeat(var(--review-rows), auto);
+    }
+
+    [data-review-comparison] > table,
+    [data-review-comparison] tbody {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: 1 / -1;
+      align-self: stretch;
+    }
+
+    [data-review-comparison] tbody {
+      grid-row: 2 / -1;
+    }
+
+    [data-review-comparison] tr {
+      display: grid;
+      grid-template-columns: 40% minmax(0, 1fr);
+    }
+
+    [data-review-comparison] th {
+      width: auto;
+    }
+
+    [data-review-comparison] td:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+::view-transition-group(.catalog-list) {
+  z-index: 1;
+}
+
+::view-transition-group(.catalog-detail) {
+  z-index: 2;
+}
+
+::view-transition-old(.catalog-list),
+::view-transition-new(.catalog-list),
+::view-transition-old(.catalog-detail),
+::view-transition-new(.catalog-detail) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes catalog-detail-slide {
+  from {
+    transform: translateX(25%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(.catalog-detail) {
+    animation: catalog-detail-slide 260ms ease-out both;
+  }
+
+  ::view-transition-old(.catalog-detail) {
+    animation: catalog-detail-slide 260ms ease-out reverse both;
+  }
+}

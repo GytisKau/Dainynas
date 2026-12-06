@@ -1,4 +1,5 @@
-import { Route, Routes, Navigate } from 'react-router'
+import { Route, Navigate } from 'react-router'
+import CatalogRoutes from './catalog/CatalogRoutes'
 
 import SiteHeader from './components/SiteHeader'
 
@@ -66,7 +67,7 @@ export default function App() {
         </p>
       )}
 
-      <Routes>
+      <CatalogRoutes>
         {/* Dainos */}
         <Route 
           path="/" 
@@ -127,7 +128,7 @@ export default function App() {
             : <AuthPage key="register" mode="register" onAuthenticated={saveSession} />
           }
         />
-      </Routes>
+      </CatalogRoutes>
 
       {/* <footer className="bg-chrome py-4 text-ink">
         <div className="mx-auto w-full max-w-308 px-4">

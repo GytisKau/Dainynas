@@ -184,7 +184,7 @@ export default function PerformerDialog({
         renderTrigger(openDialog)
       ) : (
         <button type="button" onClick={openDialog} className={primaryButton}>
-          {performer ? 'Redaguoti' : 'Pridėti pateikėją'}
+          {performer ? 'Redaguoti' : 'Sukurti pateikėją'}
         </button>
       )}
 
