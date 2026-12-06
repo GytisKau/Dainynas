@@ -174,3 +174,41 @@
     }
   }
 }
+
+::view-transition-group(.catalog-list) {
+  z-index: 1;
+}
+
+::view-transition-group(.catalog-detail) {
+  z-index: 2;
+}
+
+::view-transition-old(.catalog-list),
+::view-transition-new(.catalog-list),
+::view-transition-old(.catalog-detail),
+::view-transition-new(.catalog-detail) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes catalog-detail-slide {
+  from {
+    transform: translateX(25%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(.catalog-detail) {
+    animation: catalog-detail-slide 260ms ease-out both;
+  }
+
+  ::view-transition-old(.catalog-detail) {
+    animation: catalog-detail-slide 260ms ease-out reverse both;
+  }
+}
