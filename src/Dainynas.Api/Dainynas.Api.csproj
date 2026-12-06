@@ -17,8 +17,17 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <DockerfilePath>$(MSBuildProjectDirectory)/../../Dockerfile</DockerfilePath>
+    <ContainerBuildContext>$(MSBuildProjectDirectory)/../..</ContainerBuildContext>
+    <ContainerRepository>dainynas</ContainerRepository>
+    <ContainerImageTag>v1</ContainerImageTag>
+  </PropertyGroup>
+  
 </Project>

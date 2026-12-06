@@ -1,0 +1,16 @@
+<Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
+  <PropertyGroup Label="Globals">
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <DockerComposeBaseFilePath>compose</DockerComposeBaseFilePath>
+    <DockerComposeProjectName>dainynas</DockerComposeProjectName>
+    <DockerDevelopmentMode>Regular</DockerDevelopmentMode>
+    <DockerServiceName>api</DockerServiceName>
+    <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
+    <DockerServiceUrl>http://localhost:8080</DockerServiceUrl>
+    <ProjectGuid>81dded9d-158b-e303-5f62-77a2896d2a5a</ProjectGuid>
+    <ProjectVersion>2.1</ProjectVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="compose.yml" />
+  </ItemGroup>
+</Project>

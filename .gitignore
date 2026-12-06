@@ -1,1 +1,17 @@
+# Vietiniai aplinkos kintamieji
 .env
+.env.*
+!.env.example
+
+# Visual Studio sprendinio talpykla ir naudotojo nustatymai
+/.vs/
+*.user
+*.suo
+
+# Šakninio Docker Compose projekto generuojami failai
+/[Bb]in/
+/[Oo]bj/
+*.binlog
+
+# misc
+UpgradeLog.htm
