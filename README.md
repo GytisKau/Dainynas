@@ -1,14 +1,13 @@
 # Dainynas - Elektroninis folklorinių dainų dainynas
 
-Kol kas dainynas turi tik OpenAPI padarytas pagal pirmo laboratorinio darbo reikalavimus
+## API dokumentacija
 
-```bash
-docker compose down -v
-docker compose up --build -d
-node tests.js
-```
+Sistemos REST API dokumentuota naudojant OpenAPI 3.1.1 standartą. Dokumentacijoje pateikiami API operacijų aprašymai, parametrai, autentifikavimo reikalavimai, naudojimo pavyzdžiai ir galimi HTTP atsakymai.
+- [API dokumentacija](docs/openapi/README.md)
+- [OpenAPI specifikacija](docs/openapi/v1.json)
 
-OpenApi - http://localhost:8080/openapi/v1.json
+Lokaliai paleistos sistemos generuojama OpenAPI specifikacija
+pasiekiama adresu http://localhost:8080/openapi/v1.json.
 
 ## Sistemos paskirtis
 
