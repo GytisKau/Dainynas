@@ -1,0 +1,149 @@
+import type { Album, Catalog, Performer, Song } from './catalog.ts'
+import { fold, kinds, parse, singular, suggestions, type Kind, type Field } from './query.ts'
+
+export type Query = {
+  q: string
+  kind?: Kind
+  page: number
+  sort: 'rank' | 'name' | 'year'
+}
+export type Row = {
+  kind: Kind
+  id: number
+  title: string
+  subtitle: string
+  year?: number | null
+  place?: string | null
+  audio?: boolean
+}
+export type Detail =
+  | { kind: 'songs', song: Song, performer: Performer, albums: Row[] }
+  | { kind: 'performers', performer: Performer, songs: Row[] }
+  | { kind: 'albums', album: Album, songs: Row[] }
+
+export type Page = { rows: Row[], total: number, page: number, pages: number }
+export type Results = {
+  groups: Record<Kind, Page>
+  suggestions: ReturnType<typeof suggestions>
+}
+
+type Entry = {
+  row: Row
+  title: string
+  fields: Partial<Record<Field, string>>
+  description: string
+}
+const alphabet = new Intl.Collator('lt', { numeric: true, sensitivity: 'base' })
+const number = new Intl.PluralRules('lt')
+export function songCount(n: number) {
+  const ending = number.select(n)
+  return n + (ending === 'one' ? ' daina' : ending === 'few' ? ' dainos' : ' dainų')
+}
+
+function score(entry: Entry, terms: ReturnType<typeof parse>, phrase: string) {
+  const { title, fields, description } = entry
+  let rank = 0
+  for (const { field, value } of terms) {
+    if (!value) continue
+    if (field) {
+      const match = fields[field]
+      if (!match || (field === 'tipas' || field === 'metai' ? match !== value : !match.includes(value))) return -1
+    } else if (title.startsWith(value)) rank += 1
+    else if (title.includes(value)) rank += 2
+    else if (fields.pateikėjas?.includes(value)) rank += 3
+    else if (fields.vieta?.includes(value) || fields.metai === value || description.includes(value)) rank += 4
+    else if (fields.žodžiai?.includes(value)) rank += 5
+    else return -1
+  }
+  return phrase && title === phrase ? 0 : rank
+}
+
+export function indexCatalog(catalog: Catalog) {
+  const groups: Record<Kind, Entry[]> = { songs: [], performers: [], albums: [] }
+  const performers = new Map(catalog.performers.map(p => [p.id, p]))
+  const songs = new Map(catalog.songs.map(s => [s.id, s]))
+  const albums = new Map(catalog.albums.map(a => [a.id, a]))
+  const byPerformer = new Map<number, Row[]>()
+  const songRows = new Map<number, Row>()
+  const songAlbums = new Map<number, Row[]>()
+  const years = new Set<string>()
+  const places = new Set<string>()
+
+  function add(row: Row, extra: Entry['fields'], description?: string | null) {
+    const year = row.year?.toString()
+    if (year) years.add(year)
+    if (row.place) places.add(row.place)
+    groups[row.kind].push({
+      row, title: fold(row.title), description: fold(description),
+      fields: { tipas: fold(singular[row.kind]), metai: year, vieta: fold(row.place), ...extra },
+    })
+  }
+  for (const a of catalog.albums) {
+    const row: Row = { kind: 'albums', id: a.id, title: a.title, subtitle: songCount(a.songIds.length) }
+    add(row, { albumas: fold(a.title) }, a.description)
+    for (const id of a.songIds) {
+      const list = songAlbums.get(id) ?? []
+      list.push(row)
+      songAlbums.set(id, list)
+    }
+  }
+  for (const s of catalog.songs) {
+    const performer = performers.get(s.performerId)!
+    const row: Row = {
+      kind: 'songs', id: s.id, title: s.title, year: s.recordingYear,
+      place: s.recordingPlace, subtitle: performer.name, audio: Boolean(s.audioUrl),
+    }
+    songRows.set(s.id, row)
+    const list = byPerformer.get(s.performerId) ?? []
+    list.push(row)
+    byPerformer.set(s.performerId, list)
+    add(row, {
+      pateikėjas: fold(performer.name), žodžiai: fold(s.lyrics),
+      albumas: songAlbums.get(s.id)?.map(a => fold(a.title)).join('\n'),
+    })
+  }
+  for (const p of catalog.performers) {
+    add({ kind: 'performers', id: p.id, title: p.name, subtitle: songCount(byPerformer.get(p.id)?.length ?? 0),
+      year: p.birthYear, place: p.residence }, { pateikėjas: fold(p.name) })
+  }
+  const values = {
+    tipas: Object.values(singular), metai: [...years].sort(), vieta: [...places],
+    pateikėjas: catalog.performers.map(p => p.name), albumas: catalog.albums.map(a => a.title),
+  }
+
+  function search(query: Query): Results {
+    const terms = parse(query.q)
+    const phrase = terms.filter(t => !t.field).map(t => t.value).join(' ')
+    const results = {} as Record<Kind, Page>
+    for (const kind of kinds) {
+      const hits: { row: Row, rank: number }[] = []
+      for (const entry of groups[kind]) {
+        const rank = score(entry, terms, phrase)
+        if (rank >= 0) hits.push({ row: entry.row, rank })
+      }
+      if (query.sort === 'name') hits.sort((a, b) => alphabet.compare(a.row.title, b.row.title))
+      else if (query.sort === 'year') hits.sort((a, b) => (a.row.year ?? Infinity) - (b.row.year ?? Infinity))
+      else if (phrase) hits.sort((a, b) => a.rank - b.rank)
+      const size = query.kind ? 20 : kind === 'songs' ? 10 : 5
+      const pages = Math.ceil(hits.length / size)
+      const page = Math.max(1, Math.min(pages, query.page))
+      const rows = hits.slice((page - 1) * size, page * size).map(h => h.row)
+      results[kind] = { rows, total: hits.length, page, pages }
+    }
+    return { groups: results, suggestions: suggestions(query.q, values) }
+  }
+
+  function detail(kind: Kind, id: number): Detail | undefined {
+    if (kind === 'songs') {
+      const song = songs.get(id)
+      if (song) return { kind, song, performer: performers.get(song.performerId)!, albums: songAlbums.get(id) ?? [] }
+    } else if (kind === 'performers') {
+      const performer = performers.get(id)
+      if (performer) return { kind, performer, songs: byPerformer.get(id) ?? [] }
+    } else {
+      const album = albums.get(id)
+      if (album) return { kind, album, songs: album.songIds.map(songId => songRows.get(songId)!) }
+    }
+  }
+  return { search, detail }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "dainynas-guest",
+  "private": true,
+  "scripts": {
+    "db:up": "docker compose -f compose.catalog.yml up -d --wait db",
+    "db:stop": "docker compose -f compose.catalog.yml stop db",
+    "catalog:export": "dotnet run --project src/Dainynas.Catalog -c Release -- src/pwa/public/catalog",
+    "publish:site": "node src/Dainynas.Catalog/publish.mjs && pnpm --dir src/pwa install --frozen-lockfile && pnpm --dir src/pwa run build",
+    "preview": "pnpm --dir src/pwa run preview",
+    "dev": "pnpm --dir src/pwa run dev",
+    "test": "pnpm --dir src/pwa test"
+  }
+}

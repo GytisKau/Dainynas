@@ -1,5 +1,13 @@
 # Dainynas - Elektroninis folklorinių dainų dainynas
 
+## Naujas svečio dainynas (PWA)
+
+Iš projekto šakninio katalogo paleiskite `pnpm run publish:site`, tada `pnpm run preview`.
+Atverkite [vietinį dainyną](http://localhost:4174). Naršyti galima ir sustabdžius duomenų bazę.
+Diegimo, duomenų atnaujinimo ir patikros veiksmus rasite [svečio PWA apraše](docs/guest-pwa.md).
+
+Toliau aprašyta ankstesnė sistema ir jos API. Svečio programa veikia atskirai.
+
 ## API dokumentacija
 
 Sistemos REST API dokumentuota naudojant OpenAPI 3.1.1 standartą. Dokumentacijoje pateikiami API operacijų aprašymai, parametrai, autentifikavimo reikalavimai, naudojimo pavyzdžiai ir galimi HTTP atsakymai.

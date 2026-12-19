@@ -1,0 +1,63 @@
+import { useEffect, useState, ViewTransition } from 'react'
+import { Link, useLocation } from 'react-router'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
+import type { Detail } from './search.ts'
+import { singular, type Kind } from './query.ts'
+import { Rows } from './Rows.tsx'
+import { CatalogTabs } from './CatalogTabs.tsx'
+
+export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail, online: boolean }) {
+  const { state } = useLocation()
+  const back: string = state?.back ?? '/'
+  const [brokenMedia, setBrokenMedia] = useState(false)
+  const title = detail?.kind === 'songs' ? detail.song.title
+    : detail?.kind === 'performers' ? detail.performer.name : detail?.album.title
+
+  useEffect(() => {
+    document.title = (title ?? 'Katalogas') + ' · Dainynas'
+    setBrokenMedia(false)
+  }, [detail, online])
+
+  return <>
+    <ViewTransition default="none" enter="catalog-detail" exit="catalog-detail">
+      <article className="wrap detail">
+        <Link to={back} className="back"><ArrowLeft size={17}/>Grįžti į katalogą</Link>
+        {detail ? <>
+          <p className="kicker">{singular[kind]}</p>
+          <h1>{title}</h1>
+          {detail.kind === 'songs' ? <>
+            <p className="facts">
+              <Link to={'/pateikejai/' + detail.performer.id} state={{ back }}>{detail.performer.name}</Link>
+              {detail.song.recordingYear && <span>{detail.song.recordingYear} m.</span>}
+              <span>{detail.song.recordingPlace}</span>
+            </p>
+            {detail.song.audioUrl && (online ?
+              <audio key={detail.song.id} controls preload="none" aria-label={title} src={detail.song.audioUrl} onError={() => setBrokenMedia(true)}/>
+              : <p>Įrašo galima klausytis prisijungus prie interneto.</p>)}
+            {detail.song.lyrics && <section><h2>Dainos žodžiai</h2><p className="lyrics">{detail.song.lyrics}</p></section>}
+            {detail.song.externalArchiveUrl && <a className="back" target="_blank" rel="noreferrer" href={detail.song.externalArchiveUrl}>
+              Archyvo šaltinis <ExternalLink size={16}/></a>}
+            {detail.albums.length > 0 && <section><h2>Albumai</h2><Rows rows={detail.albums} back={back}/></section>}
+          </> : <>
+            {detail.kind === 'performers' ? <>
+              <p className="facts">
+                {detail.performer.birthYear && <span>Gimė {detail.performer.birthYear} m.</span>}
+                <span>{detail.performer.residence}</span>
+              </p>
+              {detail.performer.photoUrl && online && !brokenMedia &&
+                <img className="portrait" src={detail.performer.photoUrl} width="220" height="240"
+                  alt={detail.performer.name} onError={() => setBrokenMedia(true)}/>}
+            </> : <p className="facts">{detail.album.description}</p>}
+            <section>
+              <h2>Dainos</h2>
+              {detail.songs.length ? <Rows rows={detail.songs} ordered={detail.kind === 'albums'} back={back}/>
+                : <p>Dainų nėra.</p>}
+            </section>
+          </>}
+          {brokenMedia && <p role="status">Nepavyko pasiekti archyvo failo.</p>}
+        </> : <h1>Įrašo kataloge nėra</h1>}
+      </article>
+    </ViewTransition>
+    <CatalogTabs detail kind={kind} params={new URL(back, window.location.origin).searchParams}/>
+  </>
+}
