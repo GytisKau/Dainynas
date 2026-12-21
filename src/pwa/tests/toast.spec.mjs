@@ -1,0 +1,160 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { catalog, serve, snapshot } from './fixture.mjs'
+
+const toast = page => page.getByRole('region', { name: 'Pranešimai' }).locator('.toast')
+const close = page => toast(page).getByRole('button', { name: 'Užverti pranešimą' })
+const menu = page => page.getByRole('button', { name: 'Meniu', exact: true })
+const update = page => page.getByRole('button', { name: 'Atnaujinti katalogą' })
+
+async function openCatalog(page, context, path = '/dainos') {
+  const data = catalog()
+  data.songs[0].audioUrl = 'https://archive.invalid/song.mp3'
+  data.performers[0].photoUrl = 'https://archive.invalid/photo.jpg'
+  const server = await serve(context, data)
+  await context.route('https://archive.invalid/**', route => route.abort())
+  await page.goto(path)
+  await expect(page.locator('.catalog, .detail')).toBeVisible()
+  server.data = snapshot(catalog(3))
+  server.interrupt = true
+  return server
+}
+
+async function failUpdate(page) {
+  await menu(page).click()
+  await update(page).click()
+  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
+  await page.keyboard.press('Escape')
+  await expect(toast(page)).toBeVisible()
+}
+
+test('a failed refresh persists and successful retry clears it without moving the list', async ({ context, page }, info) => {
+  await page.clock.install()
+  const server = await openCatalog(page, context)
+  const list = page.locator('.entries')
+  const before = await list.boundingBox()
+  await failUpdate(page)
+  await page.clock.fastForward(10_000)
+  await expect(toast(page)).toContainText('Nepavyko atnaujinti katalogo')
+  expect(await list.boundingBox()).toEqual(before)
+  await toast(page).evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
+  const box = await toast(page).boundingBox()
+  expect(box.width).toBeLessThanOrEqual(384)
+  expect(box.x + box.width).toBe(1366 - 24)
+  expect(box.y + box.height).toBe(900 - 24)
+  await page.screenshot({ path: info.outputPath('desktop-toast.png') })
+  await page.locator('#query').fill('ruta')
+  await expect(page.locator('#query')).toBeFocused()
+  await expect(toast(page)).toBeVisible()
+  server.interrupt = false
+  await toast(page).getByRole('button', { name: 'Bandyti dar kartą' }).click()
+  await expect(toast(page)).toHaveCount(0)
+  await expect(page.locator('.entry')).toHaveCount(3)
+  await expect(page.locator('#query')).toBeFocused()
+})
+
+test('a modal holds messages until closed, with room for mobile navigation', async ({ context, page }, info) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  await openCatalog(page, context)
+  await menu(page).click()
+  await update(page).click()
+  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
+  await expect(page.locator('.toast')).toBeHidden()
+  await page.getByRole('button', { name: 'Uždaryti meniu' }).click()
+  await expect(toast(page)).toBeVisible()
+  await expect(toast(page)).toHaveCSS('animation-name', 'none')
+  await page.screenshot({ path: info.outputPath('mobile-toast.png') })
+  for (const width of [390, 320, 660]) {
+    await page.setViewportSize({ width, height: 640 })
+    const box = await toast(page).boundingBox()
+    expect(box.x).toBe(12)
+    expect(box.width).toBe(width - 24)
+    expect(box.y + box.height).toBeLessThanOrEqual((await page.locator('.catalog-tabs').boundingBox()).y)
+  }
+  const audit = await new AxeBuilder({ page }).analyze()
+  expect(audit.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([])
+  await menu(page).click()
+  await expect(page.locator('.toast')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(toast(page)).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 256 })
+  await page.addStyleTag({ content: ':root { font-size: 200% !important }' })
+  expect(await toast(page).evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await close(page).click()
+  await expect(toast(page)).toHaveCount(0)
+})
+
+test('media warnings pause on hover and focus, then expire after six visible seconds', async ({ context, page }) => {
+  await page.clock.install()
+  await openCatalog(page, context, '/dainos/1')
+  const audio = page.locator('audio')
+  await audio.focus()
+  await audio.evaluate(node => node.play().catch(() => {}))
+  await expect(toast(page)).toContainText('Nepavyko įkelti garso įrašo')
+  await expect(audio).toBeFocused()
+  await toast(page).hover()
+  await page.clock.fastForward(8_000)
+  await expect(toast(page)).toBeVisible()
+  await close(page).focus()
+  await page.mouse.move(10, 10)
+  await page.clock.fastForward(8_000)
+  await expect(toast(page)).toBeVisible()
+  await audio.focus()
+  await page.clock.fastForward(3_000)
+  await expect(toast(page)).toBeVisible()
+  await page.clock.fastForward(3_100)
+  await expect(toast(page)).toHaveCount(0)
+})
+
+test('duplicate media errors queue once and stale messages disappear when leaving a record', async ({ context, page }) => {
+  await openCatalog(page, context, '/dainos/1')
+  await failUpdate(page)
+  const audio = page.locator('audio')
+  await audio.dispatchEvent('error')
+  await audio.dispatchEvent('error')
+  await expect(toast(page)).toHaveCount(1)
+  await expect(toast(page)).toContainText('Nepavyko atnaujinti katalogo')
+  await close(page).press('Enter')
+  await expect(toast(page)).toContainText('Nepavyko įkelti garso įrašo')
+  await expect(close(page)).toBeFocused()
+  await close(page).click()
+  await expect(toast(page)).toHaveCount(0)
+  await audio.dispatchEvent('error')
+  await expect(toast(page)).toBeVisible()
+  await audio.dispatchEvent('canplay')
+  await expect(toast(page)).toHaveCount(0)
+  await audio.dispatchEvent('error')
+  await page.locator('.facts a').click()
+  await expect(toast(page)).toContainText('Nepavyko įkelti nuotraukos')
+  await page.locator('.back').click()
+  await expect(page.locator('.catalog')).toBeVisible()
+  await expect(toast(page)).toHaveCount(0)
+})
+
+test('manual dismissal restores focus with live region and popover fallbacks', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    delete HTMLElement.prototype.popover
+    Object.defineProperty(document, 'ariaNotify', { value: undefined })
+  })
+  await openCatalog(page, context, '/dainos/1')
+  await page.locator('audio').dispatchEvent('error')
+  await expect(page.locator('[aria-live="polite"]')).toContainText('Nepavyko įkelti garso įrašo')
+  const back = page.locator('.back')
+  await back.focus()
+  await close(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(back).toBeFocused()
+  await expect(toast(page)).toHaveCount(0)
+})
+
+test('worker crash replaces a recoverable warning with a persistent reload action', async ({ page, context }) => {
+  await openCatalog(page, context)
+  await failUpdate(page)
+  await page.workers()[0].evaluate(() => { setTimeout(() => { throw new Error('test crash') }, 0) })
+  await expect(page.getByRole('alert')).toContainText('Katalogas neveikia')
+  await expect(toast(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Įkelti iš naujo' }).click()
+  await expect(page.locator('.catalog')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

@@ -1,7 +1,12 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const loaded = page => expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
+async function loaded(page) {
+  await page.getByRole('button', { name: 'Meniu', exact: true }).click()
+  await expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Pasiekiama be interneto')).toBeHidden()
+}
 const query = page => page.getByRole('combobox', { name: 'Paieška kataloge' })
 
 test('static catalog supports conditional checks and long-lived snapshots', async ({ request }) => {
@@ -25,6 +30,7 @@ test('installed app searches and opens deep links offline', async ({ context, pa
   page.on('pageerror', e => { throw e })
   await page.goto('/')
   await loaded(page)
+  await expect(page).toHaveURL('/dainos')
   await expect(page.locator('.entry.songs')).toHaveCount(7)
   await page.screenshot({ path: info.outputPath('desktop.png'), fullPage: true })
   expect(requests).toHaveLength(2)
@@ -43,9 +49,9 @@ test('installed app searches and opens deep links offline', async ({ context, pa
   await page.getByRole('button', { name: 'Filtrai' }).click()
   await query(page).press('ArrowDown')
   await query(page).press('Enter')
-  await expect(query(page)).toHaveValue('tipas:')
-  await page.getByRole('option', { name: 'daina tipas' }).click()
-  await expect(page.locator('.entry.performers')).toHaveCount(0)
+  await expect(query(page)).toHaveValue('pateikėjas:')
+  await page.getByRole('option', { name: /Ona Grigaliūnienė/ }).click()
+  await expect(page.locator('.entry.songs')).toHaveCount(3)
   await page.getByRole('button', { name: /Pašalinti filtrą/ }).click()
   await query(page).pressSequentially('pateikejas:"Ona Grigaliuniene" metai:1965')
   await expect(query(page)).toHaveValue('pateikejas:"Ona Grigaliuniene" metai:1965')
@@ -66,6 +72,7 @@ test('installed app searches and opens deep links offline', async ({ context, pa
   await offline.goto('/pateikejai/1')
   await expect(offline.locator('.entry.songs')).toHaveCount(3)
   await offline.goto('/')
+  await expect(offline).toHaveURL('/dainos')
   await query(offline).fill('zodziai:"gegute raibaja"')
   await expect(offline.locator('.entry strong')).toHaveText(['Oi, aš pavirsiu'])
   await offline.locator('.entry').click()

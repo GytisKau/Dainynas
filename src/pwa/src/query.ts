@@ -11,7 +11,13 @@ export const fields = {
   žodžiai: 'Dainos teksto fragmentas',
 }
 export type Field = keyof typeof fields
-export const keys = Object.keys(fields) as Field[]
+// Older links can still include tipas:, but the section now selects the type.
+const keys = Object.keys(fields) as Field[]
+export const filters: Record<Kind, Field[]> = {
+  songs: ['pateikėjas', 'metai', 'vieta', 'albumas', 'žodžiai'],
+  performers: ['pateikėjas', 'metai', 'vieta'],
+  albums: ['albumas'],
+}
 
 export function fold(value?: string | null) {
   return (value ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim()
@@ -30,12 +36,13 @@ export function parse(query: string) {
 
 export type Suggestion = { label: string, value: string, hint: string }
 
-export function suggestions(query: string, values: Partial<Record<Field, string[]>>): Suggestion[] {
+export function suggestions(query: string, kind: Kind, values: Partial<Record<Field, string[]>>): Suggestion[] {
   const last = /\s$/u.test(query) ? undefined : parse(query).at(-1)
   const base = last ? query.slice(0, -last.raw.length) : query
   const prefix = last?.value ?? ''
   if (last?.field) {
     const key = last.field
+    if (!filters[kind].includes(key)) return []
     const matches: Suggestion[] = []
     const seen = new Set<string>()
     for (const label of values[key] ?? []) {
@@ -47,6 +54,6 @@ export function suggestions(query: string, values: Partial<Record<Field, string[
     }
     return matches
   }
-  return keys.filter(k => fold(k).startsWith(prefix))
+  return filters[kind].filter(k => fold(k).startsWith(prefix))
     .map(k => ({ label: k + ':', value: base + k + ':', hint: fields[k] }))
 }

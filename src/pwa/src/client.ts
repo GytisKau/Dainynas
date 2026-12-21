@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useEffectEvent, useState } from 'react'
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { pageRequest } from './routes.ts'
 import type { Kind } from './query.ts'
@@ -56,7 +56,7 @@ export function useCatalog() {
 
 let sequence = 0
 type Page =
-  | { type: 'results', pathname: string, kind?: Kind, results: Results }
+  | { type: 'results', pathname: string, kind: Kind, results: Results, search: string }
   | { type: 'detail', pathname: string, kind: Kind, detail?: Detail }
 
 // Keep the old page visible until the worker has filled the destination.
@@ -68,7 +68,7 @@ export function usePage(revision?: string) {
     if (page && page.pathname !== next.pathname) startTransition(() => setPage(next))
     else setPage(next)
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!revision) return
     const request = pageRequest(pathname, search)
     if (!request) {
@@ -79,7 +79,7 @@ export function usePage(revision?: string) {
     const receive = ({ data }: MessageEvent<Reply>) => {
       if (data.type === 'state' || data.id !== id) return
       if (request.type === 'search' && data.type === 'results') {
-        display({ ...data, pathname, kind: request.query.kind })
+        display({ ...data, pathname, search, kind: request.query.kind })
       } else if (request.type === 'detail' && data.type === 'detail') {
         display({ ...data, pathname, kind: request.kind })
       }

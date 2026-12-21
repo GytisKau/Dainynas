@@ -11,7 +11,9 @@ pnpm run publish:site
 pnpm run preview
 ```
 
-Atverkite [http://localhost:4174](http://localhost:4174). Sulaukę užrašo „Pasiekiama be interneto“, išjunkite ryšį ir iš naujo atverkite dainyną. Pabandykite atverti [pirmą albumą](http://localhost:4174/albumai/1) arba įvesti `pateikėjas:"Ona Grigaliūnienė" metai:1965`. Paieška atpažįsta ir raides be diakritinių ženklų, pvz., `zodziai:"gegute raibaja"`.
+Atverkite [http://localhost:4174](http://localhost:4174). Atsivers „Dainos“. Antraštėje paspauskite „Meniu“. Čia rasite ryšio būseną, paskutinio patikrinimo laiką ir mygtuką „Atnaujinti katalogą“. Sulaukę užrašo „Pasiekiama be interneto“, išjunkite ryšį ir iš naujo atverkite dainyną.
+
+Skyriuje „Dainos“ įveskite `pateikėjas:"Ona Grigaliūnienė" metai:1965` arba `zodziai:"gegute raibaja"`. Paieška veikia pasirinktame skyriuje ir atpažįsta raides be diakritinių ženklų. Atvėrę įrašą spauskite „Grįžti į katalogą“, kad sugrįžtumėte į tą patį rezultatų puslapį. Perėję į „Pateikėjai“ ar „Albumai“ matysite visą skyriaus sąrašą. Be interneto galite atverti ir [pirmo albumo nuorodą](http://localhost:4174/albumai/1).
 
 * `publish:site` paleidžia atskirą „PostgreSQL 16“ konteinerį, sukuria pradinę schemą ir duomenis tik naujoje bazėje, eksportuoja katalogą ir sustabdo konteinerį. Tada įdiegiamos PWA priklausomybės ir paruošiamas `src/pwa/dist`. Komanda failų niekur neišsiunčia.
 * `preview` pateikia paskutinį paruoštą leidimą. Paleidžiant jį iš naujo duomenų bazės nereikia. Sustabdykite su Ctrl+C.

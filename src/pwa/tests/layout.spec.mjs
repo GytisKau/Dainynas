@@ -45,7 +45,7 @@ test.describe('mobile catalog', () => {
     await page.goto('/')
     const tabs = page.getByRole('navigation', { name: 'Katalogas' })
     const links = tabs.getByRole('link')
-    await expect(links).toHaveText(['Visi', 'Dainos', 'Pateikėjai', 'Albumai'])
+    await expect(links).toHaveText(['Dainos', 'Pateikėjai', 'Albumai'])
     for (const width of [320, 390, 660]) {
       await page.setViewportSize({ width, height: 640 })
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -62,7 +62,7 @@ test.describe('mobile catalog', () => {
       await expect(page.locator('body')).toHaveJSProperty('scrollWidth', width)
     }
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const [index, path] of [[1, '/dainos'], [2, '/pateikejai'], [3, '/albumai'], [0, '/']]) {
+    for (const [index, path] of [[1, '/pateikejai'], [2, '/albumai'], [0, '/dainos']]) {
       await links.nth(index).tap()
       await expect(page).toHaveURL(path)
       await expect(links.nth(index)).toHaveAttribute('aria-current', 'page')
@@ -70,7 +70,7 @@ test.describe('mobile catalog', () => {
     await page.locator('#query').fill('metai:1965')
     await expect(page.locator('.entry.songs')).toHaveCount(3)
     await page.locator('.entry').first().tap()
-    await expect(links.nth(1)).toHaveAttribute('aria-current', 'location')
+    await expect(links.first()).toHaveAttribute('aria-current', 'location')
     await links.first().tap()
     await expect(page.locator('#query')).toHaveValue('metai:1965')
     await checkTheme(page)
@@ -85,8 +85,8 @@ test('tab fade and forward/back detail slides start with content and respect red
       window.motion.push([e.animationName, e.pseudoElement.split('(')[0], !!document.querySelector('.lyrics, .entry')])
     })
   })
-  await page.goto('/')
-  await page.locator('.catalog-tabs a').nth(1).click()
+  await page.goto('/albumai')
+  await page.locator('.catalog-tabs a').first().click()
   await expect.poll(() => page.evaluate(() => window.motion)).toContainEqual(['catalog-list-enter', '::view-transition-new', true])
   await page.locator('.entry').first().click()
   await expect(page.locator('.lyrics')).toBeVisible()

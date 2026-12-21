@@ -1,24 +1,22 @@
 import { useEffect, useState, ViewTransition } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
-import { ArrowDownUp, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { kinds, names, type Kind } from './query.ts'
+import { Link, useSearchParams } from 'react-router'
+import { ArrowDownUp, ChevronLeft, ChevronRight } from 'lucide-react'
+import { names, type Kind } from './query.ts'
 import type { Results } from './search.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { Rows } from './Rows.tsx'
-import { catalogUrl } from './routes.ts'
+import { catalogUrl, paths } from './routes.ts'
 import { CatalogTabs } from './CatalogTabs.tsx'
 
-export function Browse({ kind, results }: { kind?: Kind, results: Results }) {
+export function Browse({ kind, results, back }: { kind: Kind, results: Results, back: string }) {
   const [params, setParams] = useSearchParams()
-  const { pathname, search } = useLocation()
   const q = params.get('q') ?? ''
   const sort = params.get('sort')
-  const total = kinds.reduce((sum, k) => sum + results.groups[k].total, 0)
-  const count = kind ? results.groups[kind].total : total
+  const { total: count, page, pages, rows } = results
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
-    document.title = (kind ? names[kind] : 'Lietuvių dainų archyvas') + ' · Dainynas'
+    document.title = names[kind] + ' · Dainynas'
   }, [kind])
   useEffect(() => {
     const timeout = setTimeout(() => setAnnouncement('Rezultatų skaičius – ' + count), 350)
@@ -33,30 +31,11 @@ export function Browse({ kind, results }: { kind?: Kind, results: Results }) {
     setParams(next, { replace: true })
   }
 
-  function group(k: Kind) {
-    const data = results.groups[k]
-    if (!data.total) return null
-    return <section className={'group-list ' + k} key={k}>
-      <div className="group-heading">
-        <h2>{names[k]} <span>{data.total}</span></h2>
-        {!kind && data.pages > 1 && <Link to={catalogUrl(params, k)}>{k === 'songs' ? 'Rodyti visas' : 'Rodyti visus'} <ArrowRight size={16}/></Link>}
-      </div>
-      <Rows rows={data.rows} back={pathname + search}/>
-      {kind && data.pages > 1 && <nav className="pages" aria-label="Puslapiai">
-        {data.page > 1 && <Link to={catalogUrl(params, k, data.page - 1)} onClick={() => window.scrollTo(0, 0)}
-          aria-label="Ankstesnis puslapis"><ChevronLeft/></Link>}
-        <span>{data.page} / {data.pages}</span>
-        {data.page < data.pages && <Link to={catalogUrl(params, k, data.page + 1)} onClick={() => window.scrollTo(0, 0)}
-          aria-label="Kitas puslapis"><ChevronRight/></Link>}
-      </nav>}
-    </section>
-  }
-
   return <div className="wrap catalog">
     <div className="tools">
       <h1>Lietuvių dainų archyvas</h1>
-      <SearchBox q={q} change={value => update('q', value)} suggestions={results.suggestions}/>
-      <CatalogTabs kind={kind} params={params}/>
+      <SearchBox kind={kind} q={q} change={value => update('q', value)} suggestions={results.suggestions}/>
+      <CatalogTabs kind={kind}/>
       <label className="sort">
         <ArrowDownUp size={16} aria-hidden="true"/>
         <span className="sr-only">Rikiuoti</span>
@@ -68,17 +47,22 @@ export function Browse({ kind, results }: { kind?: Kind, results: Results }) {
       </label>
     </div>
     <p className="sr-only" role="status">{announcement}</p>
-    <ViewTransition key={kind ?? 'all'} default="none" enter="catalog-list" exit="catalog-list">
+    <ViewTransition key={kind} default="none" enter="catalog-list" exit="catalog-list">
       <div>
         {count === 0 ? <div className="empty">
           <h2>Nieko nerasta</h2><p>Pabandykite kitus žodžius arba pašalinkite filtrą.</p>
-          <Link to="/">Visas katalogas</Link>
-        </div> : kind ? group(kind) :
-          <div className={results.groups.songs.total && (results.groups.performers.total || results.groups.albums.total)
-            ? 'columns' : 'single'}>
-            {group('songs')}
-            <div>{group('performers')}{group('albums')}</div>
-          </div>}
+          <Link to={paths[kind]}>Išvalyti paiešką</Link>
+        </div> : <section>
+          <h2 className="group-heading">{names[kind]} <span>{count}</span></h2>
+          <Rows rows={rows} back={back}/>
+          {pages > 1 && <nav className="pages" aria-label="Puslapiai">
+            {page > 1 && <Link to={catalogUrl(params, kind, page - 1)} onClick={() => window.scrollTo(0, 0)}
+              aria-label="Ankstesnis puslapis"><ChevronLeft/></Link>}
+            <span>{page} / {pages}</span>
+            {page < pages && <Link to={catalogUrl(params, kind, page + 1)} onClick={() => window.scrollTo(0, 0)}
+              aria-label="Kitas puslapis"><ChevronRight/></Link>}
+          </nav>}
+        </section>}
       </div>
     </ViewTransition>
   </div>

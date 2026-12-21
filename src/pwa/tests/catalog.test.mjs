@@ -29,7 +29,7 @@ test('filters, Lithuanian folding, ranking, stable order and paging', () => {
   c.songs[2].title = 'Žalia rūta auga'
   const index = indexCatalog(c)
   const run = (q, sort = 'rank', page = 1) =>
-    index.search({ q, kind: 'songs', page, sort }).groups.songs
+    index.search({ q, kind: 'songs', page, sort })
   assert.deepEqual(run('zalia ruta').rows.slice(0, 3).map(s => s.id), [2, 3, 1])
   assert.equal(run('tipas:daina pateikejas:"ona armonaite" vieta:dzukija metai:1961').total, 2)
   assert.equal(run('albumas:"pavasario dainos"').total, 2)
@@ -44,5 +44,24 @@ test('filters, Lithuanian folding, ranking, stable order and paging', () => {
   assert.equal(index.detail('songs', 2).albums.length, 1)
   assert.equal(index.detail('songs', 200), undefined)
   assert.equal(parse('pateikėjas:"Ona A')[0].value, 'ona a')
-  assert.equal(index.search({ q: 'pateikejas:ona', page: 1 }).suggestions[0].value, 'pateikėjas:"Ona Armonaitė" ')
+  assert.equal(run('pateikejas:ona').suggestions[0].value, 'pateikėjas:"Ona Armonaitė" ')
+})
+
+test('only the selected section supplies results, filters, places and years', () => {
+  const c = catalog()
+  c.performers[0].birthYear = 1920
+  c.performers[0].residence = 'Vilnius'
+  const index = indexCatalog(c)
+  const run = (kind, q = '') => index.search({ kind, q, page: 1, sort: 'rank' })
+  const labels = (kind, q) => run(kind, q).suggestions.map(s => s.label)
+  assert.deepEqual(labels('songs'), ['pateikėjas:', 'metai:', 'vieta:', 'albumas:', 'žodžiai:'])
+  assert.deepEqual(labels('performers'), ['pateikėjas:', 'metai:', 'vieta:'])
+  assert.deepEqual(labels('albums'), ['albumas:'])
+  assert.deepEqual(labels('albums', 'pateikėjas:'), [])
+  assert.deepEqual(labels('songs', 'tipas:'), [])
+  assert.deepEqual(labels('performers', 'metai:'), ['1920'])
+  assert.deepEqual(labels('songs', 'vieta:'), ['Dzūkija'])
+  for (const kind of ['songs', 'performers', 'albums']) {
+    assert.deepEqual(run(kind).rows.map(r => r.kind), c[kind].map(() => kind))
+  }
 })

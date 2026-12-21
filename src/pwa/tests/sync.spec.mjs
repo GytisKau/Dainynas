@@ -1,8 +1,16 @@
 import { test, expect } from '@playwright/test'
 import { catalog, snapshot, serve } from './fixture.mjs'
 
-const ready = page => expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
-const refresh = page => page.getByRole('button', { name: 'Atnaujinti katalogą' }).click()
+async function openMenu(page) {
+  const button = page.getByRole('button', { name: 'Atnaujinti katalogą' })
+  if (!await button.isVisible()) await page.getByRole('button', { name: 'Meniu' }).click()
+  return button
+}
+async function ready(page) {
+  await openMenu(page)
+  await expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
+}
+const refresh = async page => (await openMenu(page)).click()
 const titles = page => page.locator('.songs.entry strong')
 
 test('concurrent tabs share downloads and observe removals, additions and edits', async ({ context, page }) => {
@@ -23,7 +31,10 @@ test('concurrent tabs share downloads and observe removals, additions and edits'
   await refresh(page)
   for (const tab of [page, other]) {
     await expect(titles(tab)).toHaveText(['Pakeista', 'Rūta 2'])
-    await expect(tab.locator('.albums.entry')).toHaveCount(0)
+    await tab.keyboard.press('Escape')
+    await tab.getByRole('link', { name: 'Albumai', exact: true }).click()
+    await expect(tab.getByText('Nieko nerasta')).toBeVisible()
+    await tab.getByRole('link', { name: 'Dainos', exact: true }).click()
   }
   expect(server.requests).toHaveLength(5)
   await context.setOffline(true)
@@ -36,10 +47,13 @@ test('failed first request, interrupted or invalid refresh, retry and offline re
   server.interrupt = true
   await page.goto('/')
   const retry = page.getByRole('button', { name: 'Bandyti dar kartą' })
+  await expect(page.getByRole('alert')).toContainText('Nepavyko atsisiųsti katalogo')
+  await expect(page.locator('.toast')).toHaveCount(0)
   await expect(retry).toBeVisible()
   server.interrupt = false
   await retry.click()
   await ready(page)
+  await expect(page.getByRole('alert')).toHaveCount(0)
   const broken = catalog(3)
   broken.songs[0].performerId = 9999
   for (const [data, interrupt] of [
@@ -50,8 +64,11 @@ test('failed first request, interrupted or invalid refresh, retry and offline re
     server.data = data
     server.interrupt = interrupt
     await refresh(page)
+    await expect(page.locator('.toast')).toContainText('Nepavyko atnaujinti katalogo')
     await expect(retry).toBeVisible()
     await expect(titles(page)).toHaveText(['Rūta 0', 'Rūta 1'])
+    await page.getByRole('button', { name: 'Užverti pranešimą' }).click()
+    await expect(page.locator('.toast')).toHaveCount(0)
   }
   await context.setOffline(true)
   await page.reload()
@@ -76,7 +93,8 @@ test('storage write abort keeps the committed offline copy', async ({ page, cont
   })
   server.data = snapshot(catalog(500))
   await refresh(page)
-  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.locator('.toast')).toContainText('Nepavyko išsaugoti atnaujinimo')
+  await expect(page.locator('.toast')).toContainText('Rodoma anksčiau išsaugota versija')
   await expect(titles(page)).toHaveCount(2)
   await context.setOffline(true)
   await page.reload()
@@ -93,7 +111,8 @@ test('first download remains searchable in memory on quota error', async ({ cont
     }
   })
   await page.goto('/')
-  await expect(page.getByText('Nepavyko išsaugoti katalogo.', { exact: false })).toBeVisible()
+  await expect(page.locator('.toast')).toContainText('Nepavyko išsaugoti katalogo')
+  await expect(page.locator('.toast')).toContainText('tik šiame skirtuke')
   await page.locator('#query').fill('ruta 1')
   await expect(titles(page)).toHaveText(['Rūta 1'])
 })

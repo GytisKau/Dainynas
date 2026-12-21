@@ -1,22 +1,44 @@
-import { useEffect, useState, ViewTransition } from 'react'
+import { useEffect, useId, useLayoutEffect, useState, ViewTransition } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ExternalLink, ImageOff } from 'lucide-react'
 import type { Detail } from './search.ts'
 import { singular, type Kind } from './query.ts'
 import { Rows } from './Rows.tsx'
 import { CatalogTabs } from './CatalogTabs.tsx'
+import { paths } from './routes.ts'
+import { useToast } from './Toast.tsx'
+import { mediaErrors } from './messages.ts'
+
+function ArchiveMedia({ type, src, title }: { type: keyof typeof mediaErrors, src: string, title: string }) {
+  const toast = useToast()
+  const id = useId()
+  const [failed, setFailed] = useState(false)
+  const error = mediaErrors[type]
+  useLayoutEffect(() => () => toast.dismiss(id), [id, toast])
+
+  function report() {
+    setFailed(true)
+    toast.error({ id, ...error })
+  }
+
+  if (type === 'audio') {
+    return <audio controls preload="none" aria-label={title} src={src} onError={report}
+      aria-description={failed ? error.title : undefined}
+      onCanPlay={() => { setFailed(false); toast.dismiss(id) }}/>
+  }
+  if (failed) return <ImageOff className="photo-missing" role="img" aria-label={error.title}/>
+  return <img className="portrait" src={src} width="220" height="240" alt={title} onError={report}/>
+}
 
 export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail, online: boolean }) {
   const { state } = useLocation()
-  const back: string = state?.back ?? '/'
-  const [brokenMedia, setBrokenMedia] = useState(false)
+  const back: string = state?.back ?? paths[kind]
   const title = detail?.kind === 'songs' ? detail.song.title
     : detail?.kind === 'performers' ? detail.performer.name : detail?.album.title
 
   useEffect(() => {
     document.title = (title ?? 'Katalogas') + ' · Dainynas'
-    setBrokenMedia(false)
-  }, [detail, online])
+  }, [title])
 
   return <>
     <ViewTransition default="none" enter="catalog-detail" exit="catalog-detail">
@@ -32,7 +54,7 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
               <span>{detail.song.recordingPlace}</span>
             </p>
             {detail.song.audioUrl && (online ?
-              <audio key={detail.song.id} controls preload="none" aria-label={title} src={detail.song.audioUrl} onError={() => setBrokenMedia(true)}/>
+              <ArchiveMedia key={detail.song.audioUrl} type="audio" src={detail.song.audioUrl} title={detail.song.title}/>
               : <p>Įrašo galima klausytis prisijungus prie interneto.</p>)}
             {detail.song.lyrics && <section><h2>Dainos žodžiai</h2><p className="lyrics">{detail.song.lyrics}</p></section>}
             {detail.song.externalArchiveUrl && <a className="back" target="_blank" rel="noreferrer" href={detail.song.externalArchiveUrl}>
@@ -44,9 +66,8 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
                 {detail.performer.birthYear && <span>Gimė {detail.performer.birthYear} m.</span>}
                 <span>{detail.performer.residence}</span>
               </p>
-              {detail.performer.photoUrl && online && !brokenMedia &&
-                <img className="portrait" src={detail.performer.photoUrl} width="220" height="240"
-                  alt={detail.performer.name} onError={() => setBrokenMedia(true)}/>}
+              {detail.performer.photoUrl && online &&
+                <ArchiveMedia key={detail.performer.photoUrl} type="photo" src={detail.performer.photoUrl} title={detail.performer.name}/>}
             </> : <p className="facts">{detail.album.description}</p>}
             <section>
               <h2>Dainos</h2>
@@ -54,10 +75,9 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
                 : <p>Dainų nėra.</p>}
             </section>
           </>}
-          {brokenMedia && <p role="status">Nepavyko pasiekti archyvo failo.</p>}
         </> : <h1>Įrašo kataloge nėra</h1>}
       </article>
     </ViewTransition>
-    <CatalogTabs detail kind={kind} params={new URL(back, window.location.origin).searchParams}/>
+    <CatalogTabs kind={kind} back={back}/>
   </>
 }

@@ -1,9 +1,9 @@
 import type { Album, Catalog, Performer, Song } from './catalog.ts'
-import { fold, kinds, parse, singular, suggestions, type Kind, type Field } from './query.ts'
+import { fold, parse, singular, suggestions, type Kind, type Field } from './query.ts'
 
 export type Query = {
   q: string
-  kind?: Kind
+  kind: Kind
   page: number
   sort: 'rank' | 'name' | 'year'
 }
@@ -21,9 +21,11 @@ export type Detail =
   | { kind: 'performers', performer: Performer, songs: Row[] }
   | { kind: 'albums', album: Album, songs: Row[] }
 
-export type Page = { rows: Row[], total: number, page: number, pages: number }
 export type Results = {
-  groups: Record<Kind, Page>
+  rows: Row[]
+  total: number
+  page: number
+  pages: number
   suggestions: ReturnType<typeof suggestions>
 }
 
@@ -66,13 +68,9 @@ export function indexCatalog(catalog: Catalog) {
   const byPerformer = new Map<number, Row[]>()
   const songRows = new Map<number, Row>()
   const songAlbums = new Map<number, Row[]>()
-  const years = new Set<string>()
-  const places = new Set<string>()
 
   function add(row: Row, extra: Entry['fields'], description?: string | null) {
     const year = row.year?.toString()
-    if (year) years.add(year)
-    if (row.place) places.add(row.place)
     groups[row.kind].push({
       row, title: fold(row.title), description: fold(description),
       fields: { tipas: fold(singular[row.kind]), metai: year, vieta: fold(row.place), ...extra },
@@ -106,31 +104,39 @@ export function indexCatalog(catalog: Catalog) {
     add({ kind: 'performers', id: p.id, title: p.name, subtitle: songCount(byPerformer.get(p.id)?.length ?? 0),
       year: p.birthYear, place: p.residence }, { pateikėjas: fold(p.name) })
   }
+  function locationsAndYears(rows: Entry[]) {
+    const years = new Set<string>()
+    const places = new Set<string>()
+    for (const { row } of rows) {
+      if (row.year) years.add(String(row.year))
+      if (row.place) places.add(row.place)
+    }
+    return { metai: [...years].sort(), vieta: [...places] }
+  }
+  const names = catalog.performers.map(p => p.name)
+  const titles = catalog.albums.map(a => a.title)
   const values = {
-    tipas: Object.values(singular), metai: [...years].sort(), vieta: [...places],
-    pateikėjas: catalog.performers.map(p => p.name), albumas: catalog.albums.map(a => a.title),
+    songs: { ...locationsAndYears(groups.songs), pateikėjas: names, albumas: titles },
+    performers: { ...locationsAndYears(groups.performers), pateikėjas: names },
+    albums: { albumas: titles },
   }
 
   function search(query: Query): Results {
     const terms = parse(query.q)
     const phrase = terms.filter(t => !t.field).map(t => t.value).join(' ')
-    const results = {} as Record<Kind, Page>
-    for (const kind of kinds) {
-      const hits: { row: Row, rank: number }[] = []
-      for (const entry of groups[kind]) {
-        const rank = score(entry, terms, phrase)
-        if (rank >= 0) hits.push({ row: entry.row, rank })
-      }
-      if (query.sort === 'name') hits.sort((a, b) => alphabet.compare(a.row.title, b.row.title))
-      else if (query.sort === 'year') hits.sort((a, b) => (a.row.year ?? Infinity) - (b.row.year ?? Infinity))
-      else if (phrase) hits.sort((a, b) => a.rank - b.rank)
-      const size = query.kind ? 20 : kind === 'songs' ? 10 : 5
-      const pages = Math.ceil(hits.length / size)
-      const page = Math.max(1, Math.min(pages, query.page))
-      const rows = hits.slice((page - 1) * size, page * size).map(h => h.row)
-      results[kind] = { rows, total: hits.length, page, pages }
+    const hits: { row: Row, rank: number }[] = []
+    for (const entry of groups[query.kind]) {
+      const rank = score(entry, terms, phrase)
+      if (rank >= 0) hits.push({ row: entry.row, rank })
     }
-    return { groups: results, suggestions: suggestions(query.q, values) }
+    if (query.sort === 'name') hits.sort((a, b) => alphabet.compare(a.row.title, b.row.title))
+    else if (query.sort === 'year') hits.sort((a, b) => (a.row.year ?? Infinity) - (b.row.year ?? Infinity))
+    else if (phrase) hits.sort((a, b) => a.rank - b.rank)
+    const size = 20
+    const pages = Math.ceil(hits.length / size)
+    const page = Math.max(1, Math.min(pages, query.page))
+    const rows = hits.slice((page - 1) * size, page * size).map(h => h.row)
+    return { rows, total: hits.length, page, pages, suggestions: suggestions(query.q, query.kind, values[query.kind]) }
   }
 
   function detail(kind: Kind, id: number): Detail | undefined {

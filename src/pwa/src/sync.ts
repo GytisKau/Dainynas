@@ -8,6 +8,7 @@ interface Storage extends DBSchema {
 }
 export type SyncState = {
   phase: 'loading' | 'checking' | 'downloading' | 'ready' | 'failed'
+  failure?: 'download' | 'storage'
   revision?: string
   checked?: number
   saved: boolean
@@ -58,9 +59,10 @@ export function createSync(onState: (state: SyncState) => void, onCatalog: (data
 
   async function restore() {
     const saved = await readSaved(state.revision).catch(() => undefined)
-    if (!saved) return
+    // Reading the same snapshot at the start of a retry doesn't resolve a failure.
+    if (!saved || (!saved.catalog && state.saved && saved.info.checked === state.checked)) return
     if (saved.catalog) onCatalog(saved.catalog)
-    update({ phase: 'ready', saved: true, checked: saved.info.checked, revision: saved.info.manifest.revision })
+    update({ phase: 'ready', failure: undefined, saved: true, checked: saved.info.checked, revision: saved.info.manifest.revision })
   }
 
   async function refresh(force: boolean, localOnly: boolean) {
@@ -87,9 +89,12 @@ export function createSync(onState: (state: SyncState) => void, onCatalog: (data
     const checked = Date.now()
     const saved = await save({ manifest, checked }, bytes).catch(() => false)
     // Keep an existing offline revision intact when storage is full.
-    if (!saved && state.saved) throw new Error('Could not update local catalog')
+    if (!saved && state.saved) {
+      update({ phase: 'failed', failure: 'storage' })
+      return
+    }
     if (next) onCatalog(next)
-    update({ phase: 'ready', saved, checked, revision: manifest.revision })
+    update({ phase: 'ready', failure: saved ? undefined : 'storage', saved, checked, revision: manifest.revision })
     if (saved) channel?.postMessage(manifest.revision)
   }
 
@@ -102,7 +107,7 @@ export function createSync(onState: (state: SyncState) => void, onCatalog: (data
       if (navigator.locks) await navigator.locks.request('dainynas-sync', task)
       else await task()
     }
-    pending = work().catch(() => update({ phase: 'failed' })).finally(() => { pending = undefined })
+    pending = work().catch(() => update({ phase: 'failed', failure: 'download' })).finally(() => { pending = undefined })
     return pending
   }
 

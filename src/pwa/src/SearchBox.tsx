@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import { keys, fields, parse, type Suggestion } from './query.ts'
+import { filters, fields, parse, type Kind, type Suggestion } from './query.ts'
+import { paths } from './routes.ts'
 
-type Props = { q: string, change: (value: string) => void, suggestions: Suggestion[] }
+type Props = { kind: Kind, q: string, change: (value: string) => void, suggestions: Suggestion[] }
 
-export function SearchBox({ q, change, suggestions }: Props) {
+export function SearchBox({ kind, q, change, suggestions }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<'closed' | 'suggest' | 'filters'>('closed')
   const [active, setActive] = useState(-1)
   const tokens = parse(q)
   const selected = tokens.filter(t => t.field && t.value)
-  const options = mode === 'filters' ? keys.map(k => ({
+  const options = mode === 'filters' ? filters[kind].map(k => ({
     label: k + ':', hint: fields[k], value: (q.trim() ? q.trim() + ' ' : '') + k + ':',
   })) : suggestions
   const open = mode !== 'closed' && options.length > 0
@@ -30,7 +31,7 @@ export function SearchBox({ q, change, suggestions }: Props) {
   }
 
   return <search onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}>
-    <form method="get" action="/" onSubmit={e => { e.preventDefault(); close(); input.current?.blur() }}>
+    <form method="get" action={paths[kind]} onSubmit={e => { e.preventDefault(); close(); input.current?.blur() }}>
       <label htmlFor="query" className="sr-only">Paieška kataloge</label>
       <div className="searchbox">
         <Search size={23} aria-hidden="true"/>
