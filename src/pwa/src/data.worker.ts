@@ -15,7 +15,10 @@ export type Reply =
 const reply = (message: Reply) => self.postMessage(message)
 let index: ReturnType<typeof indexCatalog> | undefined
 const sync = createSync(state => reply({ type: 'state', state }), catalog => {
+  const start = performance.now()
   index = indexCatalog(catalog)
+  performance.clearMeasures('catalog-index')
+  performance.measure('catalog-index', { start })
 })
 
 self.onmessage = ({ data }: MessageEvent<Request>) => {

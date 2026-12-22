@@ -1,5 +1,7 @@
 # Dainynas svečiams
 
+Svečio režimu prisijungti nereikia. Jei norite naudotis paskyromis, papildomai atlikite [paskyrų serverio paleidimo veiksmus](accounts.md).
+
 Ši versija veikia atskirai nuo ankstesnės API. Viešam katalogui skaityti pakanka statinių failų. Nereikia debesijos paskyros, prisijungimo duomenų ar veikiančios API. Nuotraukoms, archyvo nuorodoms ir garso įrašams reikia interneto ryšio.
 
 ## Vietinis paleidimas
@@ -13,11 +15,25 @@ pnpm run preview
 
 Atverkite [http://localhost:4174](http://localhost:4174). Atsivers „Dainos“. Antraštėje paspauskite „Meniu“. Čia rasite ryšio būseną, paskutinio patikrinimo laiką ir mygtuką „Atnaujinti katalogą“. Sulaukę užrašo „Pasiekiama be interneto“, išjunkite ryšį ir iš naujo atverkite dainyną.
 
-Skyriuje „Dainos“ įveskite `pateikėjas:"Ona Grigaliūnienė" metai:1965` arba `zodziai:"gegute raibaja"`. Paieška veikia pasirinktame skyriuje ir atpažįsta raides be diakritinių ženklų. Atvėrę įrašą spauskite „Grįžti į katalogą“, kad sugrįžtumėte į tą patį rezultatų puslapį. Perėję į „Pateikėjai“ ar „Albumai“ matysite visą skyriaus sąrašą. Be interneto galite atverti ir [pirmo albumo nuorodą](http://localhost:4174/albumai/1).
-
 * `publish:site` paleidžia atskirą „PostgreSQL 16“ konteinerį, sukuria pradinę schemą ir duomenis tik naujoje bazėje, eksportuoja katalogą ir sustabdo konteinerį. Tada įdiegiamos PWA priklausomybės ir paruošiamas `src/pwa/dist`. Komanda failų niekur neišsiunčia.
 * `preview` pateikia paskutinį paruoštą leidimą. Paleidžiant jį iš naujo duomenų bazės nereikia. Sustabdykite su Ctrl+C.
 * Kuriant sąsają po pirmojo eksporto galima naudoti `pnpm run dev` ir [http://localhost:5174](http://localhost:5174). Šiuo režimu „Service Worker“ neregistruojamas. Veikimą be interneto tikrinkite su `preview`.
+
+## Paieška ir naršymas
+
+Paieška veikia pasirinktame skyriuje. Įvedę `Grigaliuniene` skyriuje „Dainos“ rasite tris Onos Grigaliūnienės dainas, o skyriuje „Pateikėjai“ pagal tą pačią užklausą rasite jos kortelę. Didžiųjų raidžių ir diakritinių ženklų skirtumai nesvarbūs.
+
+| Skyrius | Filtrai | Užklausos pavyzdys |
+| --- | --- | --- |
+| Dainos | `pateikėjas:`, `metai:`, `vieta:`, `albumas:`, `žodžiai:` | `pateikėjas:"Ona Grigaliūnienė" metai:1965` |
+| Pateikėjai | `pateikėjas:`, `metai:`, `vieta:` | `metai:1890 vieta:Slabada` |
+| Albumai | `albumas:` | `albumas:"Dzūkijos dainos"` |
+
+Dainoms taikomi įrašymo metai ir vieta, pateikėjams – gimimo metai ir gyvenamoji vieta. Dainos teksto frazę rašykite kabutėse, pavyzdžiui, `zodziai:"gegute raibaja"`. Derinant filtrus turi būti tenkinamos visos sąlygos. Pasiūlymus pasirinkite rodyklėmis ir „Enter“, sąrašą užverkite „Esc“. Filtrą pašalinsite spustelėję jo žymą.
+
+Kiekvienas skyrius tame pačiame naršyklės skirtuke įsimena savo užklausą, filtrus, rikiavimą, puslapį ir slinkties vietą. Jie atkuriami perėjus į kitą skyrių ir grįžus, atnaujinus puslapį ar paspaudus „Grįžti į katalogą“. Pakeitus užklausą ar rikiavimą atveriamas pirmas rezultatų puslapis. Išvalius paiešką kitų skyrių pasirinkimai išlieka.
+
+Nuorodoje nurodyta užklausa, rikiavimas ir puslapis turi pirmenybę prieš išsaugotus pasirinkimus. Slinkties vieta lieka skirtuke. Jei naršyklė neleidžia naudoti `sessionStorage`, pasirinkimai atmintyje išlieka iki puslapio įkėlimo iš naujo. Sinchronizavus katalogą, naršyti ir atverti [albumo nuorodą](http://localhost:4174/albumai/1) galima be interneto.
 
 ## Katalogo keitimas
 
@@ -39,9 +55,9 @@ Eksportas apima tik paskelbtus įrašus. Paslėpus pateikėją paslepiamos jo da
 ## Kaip atsinaujina PWA
 
 1. „Service Worker“ išsaugo programos failus. Atskiras „Web Worker“ skaito paskutinę katalogo kopiją iš „IndexedDB“, sudaro paieškos indeksą ir pateikia rezultatus.
-2. Pirmą kartą atsisiunčiamas `/catalog/latest.json` ir vienas jame nurodytas JSON failas. Vėliau programa tikrina versiją paleidžiant, sugrįžus į kortelę ar atsiradus ryšiui, jei nuo paskutinės sėkmingos patikros praėjo bent 15 minučių. Atnaujinimo mygtukas leidžia tai padaryti iškart.
+2. Pirmą kartą atsisiunčiamas `/catalog/latest.json` ir vienas jame nurodytas JSON failas. Vėliau programa tikrina versiją paleidžiant, sugrįžus į skirtuką ar atsiradus ryšiui, jei nuo paskutinio bandymo praėjo bent 15 minučių. Atnaujinimo mygtukas leidžia tai padaryti iškart. Meniu rodomas paskutinės sėkmingos patikros laikas. Nepasikeitus versijai užtenka vienos užklausos.
 3. Pasikeitus versijai patikrinamas išskleisto failo dydis, SHA-256, schemos versija ir įrašų ryšiai. Viena „IndexedDB“ operacija pakeičia visą kopiją ir jos metaduomenis. Kitos kortelės gauna pranešimą. Kol atsisiuntimas nebaigtas arba jam nepavykus pasiekiama ankstesnė kopija.
-4. Išvalius svetainės duomenis ar naršyklei pašalinus kopiją, reikės vėl prisijungti prie interneto. Jei pirmos kopijos įrašyti nepavyksta, naršyti galima iki kortelės uždarymo.
+4. Išvalius svetainės duomenis ar naršyklei pašalinus kopiją, reikės vėl prisijungti prie interneto. Jei pirmos kopijos įrašyti nepavyksta, naršyti galima iki skirtuko uždarymo. Atlaisvinę vietos spauskite „Bandyti dar kartą“. Jei versija ta pati, išsaugoma atmintyje likusi kopija.
 
 ## Statinių failų talpinimas
 
@@ -57,7 +73,7 @@ Palaikykite JSON glaudinimą. Naršyklėms, kurios priima „gzip“, galima pat
 
 ## Patikros
 
-Eksportavimo testas sukuria ir pašalina tik savo laikiną duomenų bazę. Sąsajos testams reikia pradinio katalogo, įdiegto „Chrome“ ir laisvo 4174 prievado. Prieš paleisdami testus sustabdykite peržiūros serverį.
+Eksportavimo testas sukuria ir pašalina tik savo laikiną duomenų bazę. Sąsajos testams reikia pradinio katalogo, įdiegto „Chrome“ ir laisvo 4175 prievado. Testai paleidžia atskirą peržiūros serverį ir veikia sustabdžius duomenų bazę.
 
 ```sh
 pnpm run db:up
@@ -68,4 +84,8 @@ pnpm --dir src/pwa run lint
 pnpm test
 ```
 
-Spartos testas naudoja 10 000 sintetinių dainų, 390 px pločio langą ir keturis kartus sulėtintą procesorių. Matuojamas laikas nuo įvesties iki atnaujintų rezultatų kadro. 50 matavimų 95-ojo procentilio tikslas yra mažiau nei 100 ms.
+Funkciniai testai tikrina skyrių paiešką ir naršymo būsenos atkūrimą su kelių šimtų dainų katalogu. Pasirenkamą spartos matavimą paleiskite atskirai komanda `pnpm --dir src/pwa run benchmark`. Naudojama 10 000 sintetinių dainų, 500 pateikėjų ir 250 albumų. „Chrome“ atveriamas 390 px pločio langas, procesoriaus darbas lėtinamas keturis kartus. Išvedami JSON ir „gzip“ dydžiai, indekso sudarymo trukmė bei 50 paieškų trukmės 95-asis procentilis. Šie matavimai yra informaciniai.
+
+## Paskyrų plėtra ateityje
+
+Šiame leidime prieinamas tik viešas katalogas. Ateityje serveris pagal prisijungimo sesiją atrinks naudotojui leidžiamus asmeninius įrašus. Naršyklė galės juos sujungti su viešais įrašais ir filtruoti abu sąrašus. Asmeninės kopijos turės būti atskirtos pagal paskyrą ir išvalytos atsijungus. Moderatorių publikavimo užklausoms ir administratorių paskyrų valdymui bus skirti atskiri maršrutai ir teisės. Šios rolės savaime nesuteiks teisės tvarkyti katalogo.

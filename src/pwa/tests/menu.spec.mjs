@@ -5,7 +5,7 @@ import { catalog, serve } from './fixture.mjs'
 const toggle = page => page.getByRole('button', { name: 'Meniu', exact: true })
 const refresh = page => page.getByRole('button', { name: 'Atnaujinti katalogą' })
 
-test('changing sections clears the query, sorting and page, while returning restores them', async ({ context, page }) => {
+test('each tab keeps its own filters, sort and page when switching or clearing another section', async ({ context, page }) => {
   await serve(context, catalog(41))
   await page.goto('/?q=ruta&sort=name&page=2')
   await expect(page).toHaveURL('/dainos?q=ruta&sort=name&page=2')
@@ -15,24 +15,33 @@ test('changing sections clears the query, sorting and page, while returning rest
   await expect(page.locator('.pages')).toHaveText('2 / 3')
   await expect(page.locator('#query')).toHaveValue('ruta')
   await expect(page.locator('select')).toHaveValue('name')
-  for (const [section, path, count] of [['Pateikėjai', '/pateikejai', 3], ['Albumai', '/albumai', 1]]) {
+  for (const [section, path] of [['Pateikėjai', '/pateikejai'], ['Albumai', '/albumai']]) {
     await page.getByRole('link', { name: section, exact: true }).click()
     await expect(page).toHaveURL(path)
     await expect(page.locator('.group-heading')).toContainText(section)
     await expect(page.locator('#query')).toHaveValue('')
     await expect(page.locator('select')).toHaveValue('rank')
-    await page.getByRole('button', { name: 'Filtrai' }).click()
-    await expect(page.locator('#choices li')).toHaveCount(count)
-    await page.keyboard.press('Escape')
+    if (section === 'Pateikėjai') {
+      await page.locator('#query').fill('metai:1892')
+      await page.locator('select').selectOption('year')
+      await expect(page.locator('.entry strong')).toHaveText(['Ona Armonaitė'])
+    }
   }
   await page.locator('#query').fill('qwerty')
   await page.getByRole('link', { name: 'Išvalyti paiešką' }).click()
   await expect(page).toHaveURL('/albumai')
   await page.locator('.brand').click()
-  await expect(page).toHaveURL('/dainos')
+  await expect(page).toHaveURL('/dainos?q=ruta&sort=name&page=2')
+  await expect(page.locator('.pages')).toHaveText('2 / 3')
+  await expect(page.locator('select')).toHaveValue('name')
   await page.goto('/pateikejai/1')
   await page.locator('.back').click()
-  await expect(page).toHaveURL('/pateikejai')
+  await expect(page.locator('#query')).toHaveValue('metai:1892')
+  await expect(page.locator('.chips button')).toHaveText('metai:1892')
+  await expect(page.locator('select')).toHaveValue('year')
+  await page.getByRole('link', { name: 'Albumai', exact: true }).click()
+  await expect(page.locator('#query')).toHaveValue('')
+  await expect(page.locator('.entry strong')).toHaveText(['Pavasario dainos'])
 })
 
 test('desktop status popover anchors to the trigger and supports keyboard and light dismiss', async ({ page }, info) => {

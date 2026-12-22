@@ -4,5 +4,6 @@
       <Build />
     </Project>
     <Project Path="src/Dainynas.Api/Dainynas.Api.csproj" />
+    <Project Path="src/Dainynas.Server/Dainynas.Server.csproj" />
   </Folder>
 </Solution>

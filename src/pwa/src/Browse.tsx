@@ -5,14 +5,16 @@ import { names, type Kind } from './query.ts'
 import type { Results } from './search.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { Rows } from './Rows.tsx'
-import { catalogUrl, paths } from './routes.ts'
+import { catalogSort, catalogUrl } from './routes.ts'
 import { CatalogTabs } from './CatalogTabs.tsx'
 
-export function Browse({ kind, results, back }: { kind: Kind, results: Results, back: string }) {
+export function Browse({ kind, results, search, pathname }: {
+  kind: Kind, results: Results, search: string, pathname: string
+}) {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  const sort = params.get('sort')
-  const { total: count, page, pages, rows } = results
+  const sort = catalogSort(kind, params)
+  const { total: count, page, pages } = results
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
@@ -34,15 +36,16 @@ export function Browse({ kind, results, back }: { kind: Kind, results: Results, 
   return <div className="wrap catalog">
     <div className="tools">
       <h1>Lietuvių dainų archyvas</h1>
-      <SearchBox kind={kind} q={q} change={value => update('q', value)} suggestions={results.suggestions}/>
+      <SearchBox key={kind} kind={kind} q={q} change={value => update('q', value)}
+        suggestions={q === (new URLSearchParams(search).get('q') ?? '') ? results.suggestions : []}/>
       <CatalogTabs kind={kind}/>
       <label className="sort">
         <ArrowDownUp size={16} aria-hidden="true"/>
         <span className="sr-only">Rikiuoti</span>
-        <select value={sort === 'name' || sort === 'year' ? sort : 'rank'} onChange={e => update('sort', e.target.value)}>
+        <select value={sort} onChange={e => update('sort', e.target.value)}>
           <option value="rank">{q ? 'Pagal atitikimą' : 'Numatyta tvarka'}</option>
           <option value="name">Pagal abėcėlę</option>
-          <option value="year">Pagal metus</option>
+          {kind !== 'albums' && <option value="year">Pagal metus</option>}
         </select>
       </label>
     </div>
@@ -51,15 +54,15 @@ export function Browse({ kind, results, back }: { kind: Kind, results: Results, 
       <div>
         {count === 0 ? <div className="empty">
           <h2>Nieko nerasta</h2><p>Pabandykite kitus žodžius arba pašalinkite filtrą.</p>
-          <Link to={paths[kind]}>Išvalyti paiešką</Link>
+          <Link to={catalogUrl(new URLSearchParams(sort === 'rank' ? {} : { sort }), kind, 1)} replace>Išvalyti paiešką</Link>
         </div> : <section>
           <h2 className="group-heading">{names[kind]} <span>{count}</span></h2>
-          <Rows rows={rows} back={back}/>
+          <Rows rows={results.rows} back={pathname + search}/>
           {pages > 1 && <nav className="pages" aria-label="Puslapiai">
-            {page > 1 && <Link to={catalogUrl(params, kind, page - 1)} onClick={() => window.scrollTo(0, 0)}
+            {page > 1 && <Link to={catalogUrl(params, kind, page - 1)}
               aria-label="Ankstesnis puslapis"><ChevronLeft/></Link>}
             <span>{page} / {pages}</span>
-            {page < pages && <Link to={catalogUrl(params, kind, page + 1)} onClick={() => window.scrollTo(0, 0)}
+            {page < pages && <Link to={catalogUrl(params, kind, page + 1)}
               aria-label="Kitas puslapis"><ChevronRight/></Link>}
           </nav>}
         </section>}

@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { CheckCheck, CloudOff, Menu, RefreshCw, WifiOff, X } from 'lucide-react'
 import { refresh, type useCatalog } from './client.ts'
 import { useToast } from './Toast.tsx'
+import { AccountMenu } from './AuthProvider.tsx'
 
 type Connection = ReturnType<typeof useCatalog>
 const narrow = matchMedia('(max-width: 660px)')
@@ -86,7 +87,9 @@ function Drawer({ children }: { children: ReactNode }) {
 
   function dismiss() {
     const scroller = track.current!
-    if (scroller.scrollLeft >= scroller.scrollWidth - scroller.clientWidth) dialog.current!.close()
+    // With instant scrolling Escape can arrive before the first intersection callback.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      scroller.scrollLeft >= scroller.scrollWidth - scroller.clientWidth) dialog.current!.close()
     else scroller.scrollTo({ left: scroller.scrollWidth })
   }
 
@@ -133,7 +136,7 @@ export const AppMenu = memo(function AppMenu(connection: Connection) {
     return () => narrow.removeEventListener('change', resize)
   }, [setModalOpen])
 
-  const content = <CatalogStatus {...connection}/>
+  const content = <><CatalogStatus {...connection}/><AccountMenu/></>
   if (mobile) return <Drawer>{content}</Drawer>
   if (!('popover' in HTMLElement.prototype)) return <>
     <button className="menu-toggle" aria-label="Meniu" aria-haspopup="dialog" aria-controls={id}

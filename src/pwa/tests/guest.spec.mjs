@@ -17,9 +17,57 @@ test('static catalog supports conditional checks and long-lived snapshots', asyn
   const check = await request.get('/catalog/latest.json', { headers: { 'If-None-Match': etag } })
   expect(check.status()).toBe(304)
   const { url } = await pointer.json()
-  const data = await request.get(url)
+  const data = await request.get(url, { headers: { 'Accept-Encoding': 'gzip' } })
   expect(data.headers()['cache-control']).toContain('immutable')
+  expect(data.headers()['content-encoding']).toBe('gzip')
   expect((await data.json()).schemaVersion).toBe(1)
+  const absent = await request.get('/catalog/' + '0'.repeat(64) + '.json', { headers: { Accept: 'text/html' } })
+  expect(absent.status()).toBe(404)
+})
+
+test('offline searches stay separate and copied detail links preserve the original section', async ({ context, page }) => {
+  const requests = []
+  context.on('request', request => {
+    if (/\/(catalog|api)\//.test(request.url())) requests.push(request.url())
+  })
+  await page.goto('/albumai')
+  await loaded(page)
+  await context.setOffline(true)
+  const tab = name => page.getByRole('link', { name, exact: true })
+  for (const [name, placeholder, labels] of [
+    ['Albumai', 'Ieškoti albumų…', ['albumas:']],
+    ['Pateikėjai', 'Ieškoti pateikėjų…', ['pateikėjas:', 'metai:', 'vieta:']],
+    ['Dainos', 'Ieškoti dainų…', ['pateikėjas:', 'metai:', 'vieta:', 'albumas:', 'žodžiai:']],
+  ]) {
+    await tab(name).click()
+    await expect(query(page)).toHaveAttribute('placeholder', placeholder)
+    await expect(query(page)).toHaveValue('')
+    await page.getByRole('button', { name: 'Filtrai' }).click()
+    await expect(page.locator('#choices li strong')).toHaveText(labels)
+    await page.keyboard.press('Escape')
+    await query(page).fill('Grigaliuniene')
+    await expect(tab(name)).toHaveAttribute('aria-current', 'page')
+    if (name === 'Albumai') await expect(page.getByText('Nieko nerasta')).toBeVisible()
+    else await expect(page.locator('.group-heading')).toHaveText([name + (name === 'Dainos' ? ' 3' : ' 1')])
+  }
+  await query(page).fill('vieta:Slabada')
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await query(page).press('Escape')
+  await page.locator('select').selectOption('name')
+  await expect(page).toHaveURL(/sort=name/)
+  const resultsUrl = page.url()
+  await page.locator('.entry').first().click()
+  await expect(page.locator('.lyrics')).toBeVisible()
+  await page.locator('.facts a').click()
+  await expect(page.locator('.detail h1')).toHaveText('Ona Grigaliūnienė')
+  const copied = await context.newPage()
+  await copied.goto(page.url())
+  await copied.locator('.back').first().click()
+  await expect(copied).toHaveURL(resultsUrl)
+  await expect(query(copied)).toHaveValue('vieta:Slabada')
+  await expect(copied.locator('select')).toHaveValue('name')
+  await expect(copied.locator('.entry')).toHaveCount(3)
+  expect(requests).toHaveLength(2)
 })
 
 test('installed app searches and opens deep links offline', async ({ context, page }, info) => {

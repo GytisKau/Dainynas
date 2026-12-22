@@ -94,6 +94,8 @@ test('tab fade and forward/back detail slides start with content and respect red
   await page.goBack()
   await expect.poll(() => page.evaluate(() => window.motion)).toContainEqual(['catalog-detail-slide', '::view-transition-old', true])
   await expect(page.locator('main')).toBeFocused()
+  // The list fade starts after the outgoing detail slide. Finish both before measuring reduced motion.
+  await page.evaluate(async () => { await document.activeViewTransition?.finished })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.evaluate(() => { window.motion = [] })
   await page.locator('.entry').first().click()

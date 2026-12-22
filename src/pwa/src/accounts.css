@@ -1,0 +1,76 @@
+.account-menu { margin-top: 1rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+.account-menu :is(button, a) {
+  display: flex; align-items: center; gap: .6rem; padding: .5rem; border-radius: 8px; width: 100%;
+  color: var(--green); min-height: 44px; font-size: .92rem; font-weight: 600; text-align: start;
+}
+.account-menu :is(button, a):hover { background: var(--soft); }
+.account-menu svg { width: 18px; height: 18px; }
+.account-menu :is(div, p) { padding: .5rem; font-size: .9rem; }
+.account-menu small, .account small { display: block; color: var(--muted); font-weight: 400; }
+
+.account { margin-block: 1rem 5rem; }
+.account h1 { margin-block: .5rem 1.5rem; }
+.account-panel {
+  background: var(--surface); color: var(--ink); margin: clamp(1rem, 5vh, 4rem) auto;
+  width: min(100%, 28rem); padding: clamp(1rem, 4vw, 2rem); border-radius: 1rem;
+  border: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.account-panel h1 { margin-top: 0; font-size: 1.8rem; }
+.account-panel p { margin-block: 1rem 0; color: var(--muted); font-size: .94rem; }
+.account-panel p a { font-weight: 600; text-decoration: underline; text-underline-offset: .2em; color: var(--green); }
+.account-panel form { display: grid; gap: 1.1rem; margin-block: 1.4rem 0; }
+.account-panel :is(input, .primary), .account-panel > .secondary { width: 100%; }
+.account-panel > .secondary { margin-top: .7rem; }
+.account-panel p.notice { margin: 0; padding: 0; color: var(--rust); }
+.profile {
+  display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;
+  padding: 1rem; border-radius: .75rem; background: var(--soft); color: var(--green);
+}
+.account label { display: block; margin-bottom: .35rem; font-size: .94rem; font-weight: 600; }
+.account :is(input, select) {
+  background: var(--surface); border: 1px solid light-dark(#888f89, #747c76);
+  min-height: 46px; border-radius: .55rem; padding: .5rem .7rem; color: var(--ink);
+  min-width: 0; max-width: 100%; font-size: 1rem;
+}
+.account :is(input, select):focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 3rem; }
+.password-field button {
+  position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 46px; color: var(--green);
+}
+#password-length { margin-top: .4rem; }
+.account :is(.primary, .secondary) {
+  display: flex; justify-content: center; align-items: center; gap: .5rem; font-weight: 600;
+  min-height: 46px; padding: .55rem 1rem; border-radius: .6rem;
+}
+.account .primary { background: var(--green); color: var(--surface); }
+.account .primary:hover { background: light-dark(#274d30, #cce8b6); }
+.account .secondary { background: var(--soft); color: var(--green); }
+.account .secondary:hover { background: var(--hover); }
+.account button:disabled { opacity: .6; cursor: default; }
+.directory-search { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; margin-bottom: 1.5rem; }
+.directory-search > div { flex: 1 1 12rem; min-width: 0; }
+.directory-search > div:first-child { flex-basis: 18rem; }
+.directory-search :is(input, select) { width: 100%; }
+.directory { container-type: inline-size; overflow: auto; max-height: 70dvh; }
+.directory table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: .92rem; text-align: left; }
+.directory :is(td, th) { padding: .65rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+.directory thead { position: sticky; inset-block-start: 0; z-index: 1; }
+.directory thead th { background: var(--soft); }
+.directory tbody th { position: sticky; inset-inline-start: 0; overflow-wrap: anywhere; max-width: 18rem; }
+.directory .active { color: var(--green); }
+.directory .blocked { color: var(--rust); }
+.directory .secondary { font-size: .86rem; padding-inline: .75rem; min-height: 44px; }
+.directory select { font-size: .92rem; }
+@container (width < 54rem) {
+  .directory :is(table, tbody, tr, td, th) { display: block; }
+  .directory thead { display: none; }
+  .directory tr { margin-bottom: 1rem; }
+  .directory tbody th { inset-block-start: 0; max-width: none; background: var(--soft); }
+  .directory td::before { content: attr(data-label); display: block; font-size: .8rem; color: var(--muted); margin-bottom: .2rem; }
+}
+.account-panel.confirm { margin: auto; width: min(90%, 26rem); max-height: 90dvh; overscroll-behavior: contain; }
+.confirm .flex { margin-top: 1.4rem; }
+.confirm .primary { width: auto; }
+.confirm::backdrop { background: rgb(0 0 0 / .48); }
+:root:has(.confirm[open]) { overflow: hidden; }

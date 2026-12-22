@@ -2,12 +2,12 @@ import { memo } from 'react'
 import { Link } from 'react-router'
 import { ChevronRight, Music2, Volume2 } from 'lucide-react'
 import type { Row } from './search.ts'
-import { paths } from './routes.ts'
+import { detailUrl } from './routes.ts'
 
 export const Rows = memo(function Rows({ rows, back, ordered = false }: { rows: Row[], back: string, ordered?: boolean }) {
   return <ol className="entries">
     {rows.map((row, i) => <li key={row.id}>
-      <Link className={'entry ' + row.kind} to={paths[row.kind] + '/' + row.id} state={{ back }}>
+      <Link className={'entry ' + row.kind} to={detailUrl(row.kind, row.id, back)} state={{ back }}>
         {row.kind === 'songs' && <span className="note">
           {ordered ? String(i + 1).padStart(2, '0') : <Music2 size={18} aria-hidden="true"/>}
         </span>}

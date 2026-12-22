@@ -5,7 +5,8 @@ import type { Detail } from './search.ts'
 import { singular, type Kind } from './query.ts'
 import { Rows } from './Rows.tsx'
 import { CatalogTabs } from './CatalogTabs.tsx'
-import { paths } from './routes.ts'
+import { detailUrl, returnUrl } from './routes.ts'
+import { sectionUrl } from './sections.ts'
 import { useToast } from './Toast.tsx'
 import { mediaErrors } from './messages.ts'
 
@@ -31,8 +32,8 @@ function ArchiveMedia({ type, src, title }: { type: keyof typeof mediaErrors, sr
 }
 
 export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail, online: boolean }) {
-  const { state } = useLocation()
-  const back: string = state?.back ?? paths[kind]
+  const { state, search } = useLocation()
+  const back: string = state?.back ?? (search ? returnUrl(kind, search) : sectionUrl(kind))
   const title = detail?.kind === 'songs' ? detail.song.title
     : detail?.kind === 'performers' ? detail.performer.name : detail?.album.title
 
@@ -49,7 +50,7 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
           <h1>{title}</h1>
           {detail.kind === 'songs' ? <>
             <p className="facts">
-              <Link to={'/pateikejai/' + detail.performer.id} state={{ back }}>{detail.performer.name}</Link>
+              <Link to={detailUrl('performers', detail.performer.id, back)} state={{ back }}>{detail.performer.name}</Link>
               {detail.song.recordingYear && <span>{detail.song.recordingYear} m.</span>}
               <span>{detail.song.recordingPlace}</span>
             </p>

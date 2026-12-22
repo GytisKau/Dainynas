@@ -2,6 +2,11 @@
   "name": "dainynas-guest",
   "private": true,
   "scripts": {
+    "accounts:up": "docker compose -f compose.accounts.yml up -d --wait db",
+    "accounts:stop": "docker compose -f compose.accounts.yml stop db",
+    "accounts:admin": "dotnet run --project src/Dainynas.Server -- init-admin",
+    "accounts:serve": "dotnet run --project src/Dainynas.Server",
+    "test:accounts": "dotnet build src/Dainynas.Server && node src/Dainynas.Server/test.mjs",
     "db:up": "docker compose -f compose.catalog.yml up -d --wait db",
     "db:stop": "docker compose -f compose.catalog.yml stop db",
     "catalog:export": "dotnet run --project src/Dainynas.Catalog -c Release -- src/pwa/public/catalog",

@@ -56,13 +56,12 @@ export function useCatalog() {
 
 let sequence = 0
 type Page =
-  | { type: 'results', pathname: string, kind: Kind, results: Results, search: string }
-  | { type: 'detail', pathname: string, kind: Kind, detail?: Detail }
+  | { type: 'results', entryKey: string, pathname: string, kind: Kind, results: Results, search: string }
+  | { type: 'detail', entryKey: string, pathname: string, kind: Kind, detail?: Detail }
 
 // Keep the old page visible until the worker has filled the destination.
-// Only route changes participate in the slide, so typing stays synchronous.
 export function usePage(revision?: string) {
-  const { pathname, search } = useLocation()
+  const { pathname, search, key } = useLocation()
   const [page, setPage] = useState<Page | null>()
   const display = useEffectEvent((next: Page) => {
     if (page && page.pathname !== next.pathname) startTransition(() => setPage(next))
@@ -79,14 +78,14 @@ export function usePage(revision?: string) {
     const receive = ({ data }: MessageEvent<Reply>) => {
       if (data.type === 'state' || data.id !== id) return
       if (request.type === 'search' && data.type === 'results') {
-        display({ ...data, pathname, search, kind: request.query.kind })
+        display({ ...data, entryKey: key, pathname, search, kind: request.query.kind })
       } else if (request.type === 'detail' && data.type === 'detail') {
-        display({ ...data, pathname, kind: request.kind })
+        display({ ...data, entryKey: key, pathname, kind: request.kind })
       }
     }
     worker.addEventListener('message', receive)
     send({ ...request, id })
     return () => worker.removeEventListener('message', receive)
-  }, [pathname, search, revision])
+  }, [pathname, search, key, revision])
   return page
 }

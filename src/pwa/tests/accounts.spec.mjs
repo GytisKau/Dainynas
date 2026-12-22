@@ -1,0 +1,171 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { randomUUID } from 'node:crypto'
+
+const email = () => randomUUID() + '@example.test'
+const menu = page => page.getByRole('button', { name: 'Meniu', exact: true }).click()
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const heading = (page, name) => page.getByRole('heading', { name, exact: true, level: 1 })
+const link = (page, name) => page.getByRole('link', { name, exact: true })
+
+async function login(page, address = process.env.ADMIN_EMAIL, password = process.env.ADMIN_PASSWORD) {
+  await page.goto('/prisijungti')
+  await page.locator('#email').fill(address)
+  await page.locator('#password').fill(password)
+  await button(page, 'Prisijungti').click()
+  await expect(page.locator('.profile')).toContainText(address)
+}
+
+async function register(page, address, password) {
+  await page.locator('#email').fill(address)
+  await page.locator('#newPassword').fill(password)
+  await page.locator('#confirm').fill(password)
+  await button(page, 'Registruotis').click()
+  await expect(page.locator('.profile')).toContainText(address)
+}
+
+async function accessible(page) {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([])
+}
+
+test('registration, protected pages, password change and catalog return', async ({ page, context }, info) => {
+  const address = email()
+  const password = randomUUID()
+  const next = randomUUID()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/pateikejai?q=Ona')
+  await expect(page.locator('#query')).toHaveValue('Ona')
+  await menu(page)
+  await link(page, 'Registruotis').click()
+  await expect(heading(page, 'Registracija')).toBeVisible()
+  await accessible(page)
+  await page.screenshot({ path: info.outputPath('signup.png'), fullPage: true })
+  await register(page, address, password)
+  await expect(page.locator('.profile')).toContainText('Registruotas naudotojas')
+  const [cookie] = (await context.cookies()).filter(c => c.name === 'dainynas.pwa.refresh')
+  expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/api/auth' })
+  const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
+  expect(storage).not.toContain(address)
+  expect(storage).not.toContain('eyJ')
+  expect(storage).not.toContain(cookie.value)
+  await link(page, 'Grįžti į katalogą').click()
+  await expect(page).toHaveURL('/pateikejai?q=Ona')
+  await expect(page.locator('#query')).toHaveValue('Ona')
+  for (const path of ['/administravimas/naudotojai', '/moderavimas']) {
+    await page.goto(path)
+    await expect(page.locator('h1')).toContainText('Neturite teisės')
+  }
+  await page.goto('/paskyra')
+  await page.locator('#password').fill(password)
+  await page.locator('#newPassword').fill(next)
+  await page.locator('#confirm').fill(password)
+  await button(page, 'Pakeisti slaptažodį').click()
+  await expect(page.getByRole('alert')).toContainText('nesutampa')
+  await page.locator('#confirm').fill(next)
+  await button(page, 'Pakeisti slaptažodį').click()
+  await expect(heading(page, 'Prisijungimas')).toBeVisible()
+  await login(page, address, next)
+  await page.goto('/dainos')
+  const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async key =>
+    (await (await caches.open(key)).keys()).map(r => r.url)))).flat())
+  expect(cached.some(url => url.includes('/api/'))).toBe(false)
+})
+
+test('proactive renewal and a single retry after a rejected access token', async ({ page }) => {
+  // Move only the first client renewal deadline forward. All JWTs and cookies come from the server.
+  await page.route('**/api/auth/login', async route => {
+    const response = await route.fetch()
+    const result = await response.json()
+    result.expiresAt = new Date(Date.now() + 61_000).toISOString()
+    await route.fulfill({ response, json: result })
+  })
+  const refreshed = page.waitForResponse('**/api/auth/refresh')
+  await login(page)
+  expect((await refreshed).status()).toBe(200)
+  const tokens = []
+  await page.route('**/api/admin/users?*', async route => {
+    tokens.push(route.request().headers().authorization)
+    if (tokens.length === 1) await route.fulfill({ status: 401 })
+    else await route.continue()
+  })
+  await menu(page)
+  await link(page, 'Naudotojai').click()
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+  expect(tokens).toHaveLength(2)
+  expect(tokens[0]).toMatch(/^Bearer /)
+  expect(tokens[1]).not.toBe(tokens[0])
+})
+
+test('parallel restoration and deferred offline logout clear all tabs', async ({ page, context }) => {
+  const address = email()
+  await page.goto('/registracija')
+  await register(page, address, randomUUID())
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  const second = await context.newPage()
+  await Promise.all([page.reload(), second.goto('/paskyra')])
+  for (const tab of [page, second]) await expect(tab.locator('.profile')).toContainText(address)
+  const before = (await context.cookies()).find(c => c.name === 'dainynas.pwa.refresh')
+  await context.setOffline(true)
+  await expect(heading(page, 'Reikalingas ryšys')).toBeVisible()
+  await page.goto('/dainos')
+  await expect(page.locator('.entry').first()).toBeVisible()
+  await menu(page)
+  await button(page, 'Atsijungti').click()
+  await expect(second.locator('main')).toContainText('Atsijungta šiame įrenginyje')
+  await second.reload()
+  await expect(second.locator('main')).toContainText('Atsijungta šiame įrenginyje')
+  await context.setOffline(false)
+  await expect(heading(second, 'Prisijungimas')).toBeVisible()
+  await expect.poll(async () => (await context.cookies()).some(c => c.name === before.name)).toBe(false)
+  await second.reload()
+  await expect(heading(second, 'Prisijungimas')).toBeVisible()
+})
+
+test('admin confirmation, filtering, moderator access, revocation and blocking', async ({ page, browser }, info) => {
+  const address = email()
+  const password = randomUUID()
+  const member = await browser.newPage()
+  try {
+    await member.goto('/registracija')
+    await register(member, address, password)
+    await login(page)
+    await menu(page)
+    await link(page, 'Naudotojai').click()
+    await page.locator('#find-email').fill(address)
+    await button(page, 'Ieškoti').click()
+    const row = page.locator('tbody tr').filter({ hasText: address })
+    await expect(page.locator('tbody tr')).toHaveCount(1)
+    await expect(row).toBeVisible()
+    await accessible(page)
+    await page.screenshot({ path: info.outputPath('admin.png') })
+    await row.locator('select').selectOption('Moderator')
+    await button(page, 'Atšaukti').click()
+    await expect(row.locator('select')).toHaveValue('User')
+    await row.locator('select').selectOption('Moderator')
+    await button(page, 'Keisti vaidmenį').click()
+    await expect(row.locator('select')).toHaveValue('Moderator')
+    await member.reload()
+    await expect(heading(member, 'Prisijungimas')).toBeVisible()
+    await login(member, address, password)
+    await menu(member)
+    await link(member, 'Moderavimas').click()
+    await expect(member.getByText('Publikavimo prašymų nėra.')).toBeVisible()
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.locator('#find-role').selectOption('Moderator')
+    await button(page, 'Ieškoti').click()
+    await expect(row.getByText('Baigti visas sesijas')).toBeVisible()
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320)
+    await page.screenshot({ path: info.outputPath('mobile-admin.png'), fullPage: true })
+    await button(page, 'Baigti visas sesijas').click()
+    await button(page.getByRole('dialog'), 'Baigti visas sesijas').click()
+    await expect(row.getByText('Baigti visas sesijas')).toHaveCount(0)
+    await member.reload()
+    await expect(heading(member, 'Prisijungimas')).toBeVisible()
+    for (const action of ['Blokuoti', 'Atblokuoti']) {
+      await button(page, action).click()
+      await button(page.getByRole('dialog'), action).click()
+      await expect(row).toContainText(action === 'Blokuoti' ? 'Užblokuotas' : 'Aktyvus')
+    }
+  } finally { await member.close() }
+})

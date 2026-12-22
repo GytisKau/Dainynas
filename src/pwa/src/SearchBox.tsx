@@ -1,20 +1,24 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { filters, fields, parse, type Kind, type Suggestion } from './query.ts'
 import { paths } from './routes.ts'
 
 type Props = { kind: Kind, q: string, change: (value: string) => void, suggestions: Suggestion[] }
+const placeholders = { songs: 'Ieškoti dainų…', performers: 'Ieškoti pateikėjų…', albums: 'Ieškoti albumų…' }
 
 export function SearchBox({ kind, q, change, suggestions }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<'closed' | 'suggest' | 'filters'>('closed')
   const [active, setActive] = useState(-1)
   const tokens = parse(q)
-  const selected = tokens.filter(t => t.field && t.value)
+  const selected = tokens.filter(t => t.field && filters[kind].includes(t.field) && t.value)
   const options = mode === 'filters' ? filters[kind].map(k => ({
     label: k + ':', hint: fields[k], value: (q.trim() ? q.trim() + ' ' : '') + k + ':',
   })) : suggestions
   const open = mode !== 'closed' && options.length > 0
+  useLayoutEffect(() => {
+    if (open && active >= 0) document.getElementById('choice' + active)?.scrollIntoView({ block: 'nearest' })
+  }, [open, active])
   function edit(value: string) {
     setActive(-1)
     change(value)
@@ -38,7 +42,7 @@ export function SearchBox({ kind, q, change, suggestions }: Props) {
         <input ref={input} id="query" name="q" type="search" role="combobox" value={q}
           aria-expanded={open} aria-autocomplete="list" aria-controls="choices"
           aria-activedescendant={open && options[active] ? 'choice' + active : undefined}
-          placeholder="Ieškoti dainyne…" autoCapitalize="none" autoCorrect="off"
+          placeholder={placeholders[kind]} autoCapitalize="none" autoCorrect="off"
           spellCheck={false} enterKeyHint="search" onChange={e => edit(e.target.value)}
           onKeyDown={e => {
             if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
@@ -70,7 +74,7 @@ export function SearchBox({ kind, q, change, suggestions }: Props) {
     {selected.length > 0 && <div className="chips">
       {selected.map((token, i) => <button key={i} aria-label={'Pašalinti filtrą ' + token.raw}
         onClick={() => {
-          change(tokens.filter(t => t !== token).map(t => t.raw).join(' '))
+          edit(tokens.filter(t => t !== token).map(t => t.raw).join(' '))
           close()
           input.current?.focus()
         }}>{token.raw}<X size={14} aria-hidden="true"/></button>)}

@@ -11,8 +11,8 @@ export const fields = {
   žodžiai: 'Dainos teksto fragmentas',
 }
 export type Field = keyof typeof fields
-// Older links can still include tipas:, but the section now selects the type.
 const keys = Object.keys(fields) as Field[]
+// Keep parsing tipas: in existing links, but the section determines the result type.
 export const filters: Record<Kind, Field[]> = {
   songs: ['pateikėjas', 'metai', 'vieta', 'albumas', 'žodžiai'],
   performers: ['pateikėjas', 'metai', 'vieta'],
@@ -37,7 +37,8 @@ export function parse(query: string) {
 export type Suggestion = { label: string, value: string, hint: string }
 
 export function suggestions(query: string, kind: Kind, values: Partial<Record<Field, string[]>>): Suggestion[] {
-  const last = /\s$/u.test(query) ? undefined : parse(query).at(-1)
+  const tokens = parse(query)
+  const last = /\s$/u.test(query) && !tokens.at(-1)?.raw.endsWith(' ') ? undefined : tokens.at(-1)
   const base = last ? query.slice(0, -last.raw.length) : query
   const prefix = last?.value ?? ''
   if (last?.field) {
@@ -48,7 +49,7 @@ export function suggestions(query: string, kind: Kind, values: Partial<Record<Fi
     for (const label of values[key] ?? []) {
       if (seen.has(label) || !fold(label).includes(prefix)) continue
       seen.add(label)
-      const value = label.includes(' ') ? '"' + label + '"' : label
+      const value = /\s/u.test(label) ? '"' + label + '"' : label
       matches.push({ label, value: base + key + ':' + value + ' ', hint: key })
       if (matches.length === 6) break
     }

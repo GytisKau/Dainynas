@@ -61,7 +61,10 @@ function optionalText(value: unknown) {
 }
 
 function link(value: unknown) {
-  return value === null || (typeof value === 'string' && URL.canParse(value) && new URL(value).protocol === 'https:')
+  if (value === null) return true
+  if (typeof value !== 'string' || !URL.canParse(value)) return false
+  const url = new URL(value)
+  return url.protocol === 'https:' && !url.username && !url.password
 }
 
 function ids(items: unknown, validate: (item: Record<string, unknown>) => boolean) {
@@ -76,17 +79,17 @@ function ids(items: unknown, validate: (item: Record<string, unknown>) => boolea
 }
 
 export function parseCatalog(value: unknown): Catalog {
-  check(record(value) && value.schemaVersion === 1)
+  check(record(value) && value.schemaVersion === 1 && Object.keys(value).length === 4)
   const performers = ids(value.performers, p =>
-    typeof p.name === 'string' && p.name.trim().length > 0 && optionalText(p.residence)
+    Object.keys(p).length === 5 && typeof p.name === 'string' && p.name.trim().length > 0 && optionalText(p.residence)
     && (p.birthYear === null || Number.isInteger(p.birthYear)) && link(p.photoUrl))
   const songs = ids(value.songs, s =>
-    typeof s.title === 'string' && s.title.trim().length > 0 && optionalText(s.lyrics)
+    Object.keys(s).length === 8 && typeof s.title === 'string' && s.title.trim().length > 0 && optionalText(s.lyrics)
     && (s.recordingYear === null || Number.isInteger(s.recordingYear)) && optionalText(s.recordingPlace)
     && typeof s.performerId === 'number' && performers.has(s.performerId)
     && link(s.audioUrl) && link(s.externalArchiveUrl))
   ids(value.albums, a =>
-    typeof a.title === 'string' && a.title.trim().length > 0 && optionalText(a.description)
+    Object.keys(a).length === 4 && typeof a.title === 'string' && a.title.trim().length > 0 && optionalText(a.description)
     && Array.isArray(a.songIds) && new Set(a.songIds).size === a.songIds.length
     && a.songIds.every(id => songs.has(id)))
   return value as Catalog

@@ -16,6 +16,8 @@ test('validates hash, version, shape, IDs, origin and relationships', async () =
     c => c.schemaVersion++, c => c.songs.push(c.songs[0]), c => c.performers.pop(),
     c => c.albums[0].songIds.push(1), c => c.albums[0].songIds.push(9),
     c => c.songs[0].lyrics = 42, c => c.songs[0].audioUrl = 'javascript:void(0)',
+    c => c.songs[0].audioUrl = 'https://me:password@archive.invalid/recording',
+    c => c.songs[0].ownerId = 11, c => c.comments = [],
   ]) {
     const c = catalog()
     mutate(c)
@@ -47,7 +49,7 @@ test('filters, Lithuanian folding, ranking, stable order and paging', () => {
   assert.equal(run('pateikejas:ona').suggestions[0].value, 'pateikėjas:"Ona Armonaitė" ')
 })
 
-test('only the selected section supplies results, filters, places and years', () => {
+test('scoped worker queries use the selected section’s results, filters, places and years', () => {
   const c = catalog()
   c.performers[0].birthYear = 1920
   c.performers[0].residence = 'Vilnius'
@@ -64,4 +66,29 @@ test('only the selected section supplies results, filters, places and years', ()
   for (const kind of ['songs', 'performers', 'albums']) {
     assert.deepEqual(run(kind).rows.map(r => r.kind), c[kind].map(() => kind))
   }
+})
+
+test('the same query stays within its section and ranks song matches only once', () => {
+  const c = catalog(68)
+  c.performers.push({ ...c.performers[0], id: 2, name: 'Mūsų Žalia rūta' })
+  c.songs[0].performerId = 2
+  c.songs[1].title = 'Žalia rūta pievoje'
+  c.songs[2].title = 'Žalia pievoje rūta'
+  c.songs[3].recordingPlace = 'Žalia rūta'
+  c.albums[0].title = 'Žalia rūta'
+  c.albums[0].description = 'Vasaros giesmės'
+  c.albums[0].songIds = [32, 33, 64, 65, 68]
+  const index = indexCatalog(c)
+  const run = (kind, q) => index.search({ q, kind, page: 1, sort: 'rank' })
+  for (const [kind, count] of [['songs', 68], ['performers', 1], ['albums', 1]]) {
+    const found = run(kind, 'zalia ruta')
+    assert.equal(found.total, count)
+    assert.ok(found.rows.every(r => r.kind === kind))
+  }
+  assert.deepEqual(run('songs', 'zalia ruta').rows.slice(0, 4).map(r => r.id), [2, 3, 1, 4])
+  assert.equal(run('performers', 'metai:1892 vieta:alytus').total, 2)
+  assert.equal(run('albums', 'vasaros giesmes').total, 1)
+  assert.equal(run('albums', 'albumas:"zalia ruta"').total, 1)
+  assert.deepEqual(run('songs', 'albumas:"zalia ruta"').rows.map(s => s.id), [32, 33, 64, 65, 68])
+  assert.equal(run('songs', 'zodziai:"paukstis 67 zalia"').rows[0].id, 68)
 })

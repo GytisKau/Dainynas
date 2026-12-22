@@ -56,7 +56,15 @@ test('failed first request, interrupted or invalid refresh, retry and offline re
   await expect(page.getByRole('alert')).toHaveCount(0)
   const broken = catalog(3)
   broken.songs[0].performerId = 9999
+  const incompatible = snapshot(catalog(3))
+  incompatible.manifest.schemaVersion++
+  const incorrectSize = snapshot(catalog())
+  incorrectSize.manifest.size++
   for (const [data, interrupt] of [
+    [incompatible, false],
+    [incorrectSize, false],
+    [snapshot({ ...catalog(3), schemaVersion: 2 }), false],
+    [snapshot('{'), false],
     [snapshot(broken), false],
     [{ ...snapshot(catalog(3)), body: '{' }, false],
     [snapshot(catalog(4)), true],
@@ -105,6 +113,7 @@ test('first download remains searchable in memory on quota error', async ({ cont
   const server = await serve(context, catalog())
   server.beforeDownload = () => page.workers()[0].evaluate(() => {
     const transaction = IDBDatabase.prototype.transaction
+    self.transactionBeforeQuota = transaction
     IDBDatabase.prototype.transaction = function (...args) {
       if (args[1] === 'readwrite') throw new DOMException('Storage full', 'QuotaExceededError')
       return transaction.apply(this, args)
@@ -115,12 +124,16 @@ test('first download remains searchable in memory on quota error', async ({ cont
   await expect(page.locator('.toast')).toContainText('tik šiame skirtuke')
   await page.locator('#query').fill('ruta 1')
   await expect(titles(page)).toHaveText(['Rūta 1'])
+  await page.workers()[0].evaluate(() => { IDBDatabase.prototype.transaction = self.transactionBeforeQuota })
+  await page.getByRole('button', { name: 'Bandyti dar kartą' }).click()
+  await ready(page)
+  expect(server.requests).toHaveLength(3)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(titles(page)).toHaveText(['Rūta 1'])
 })
 
-test('expired catalog checks on return, fresh catalog is reused', async ({ page, context }) => {
-  const server = await serve(context, catalog())
-  await page.goto('/')
-  await ready(page)
+async function expire(page) {
   await page.evaluate(async () => {
     const req = indexedDB.open('dainynas-guest')
     const db = await new Promise(resolve => { req.onsuccess = () => resolve(req.result) })
@@ -130,11 +143,69 @@ test('expired catalog checks on return, fresh catalog is reused', async ({ page,
     record.onsuccess = () => store.put({ ...record.result, checked: Date.now() - 901_000 }, 'public')
     await new Promise(resolve => { tx.oncomplete = resolve })
     db.close()
-    document.dispatchEvent(new Event('visibilitychange'))
   })
+}
+
+test('expired catalog checks on return, fresh catalog is reused', async ({ page, context }) => {
+  const server = await serve(context, catalog())
+  await page.goto('/')
+  await ready(page)
+  await expire(page)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect.poll(() => server.requests.length).toBe(3)
   await ready(page)
   await page.reload()
   await ready(page)
   expect(server.requests).toHaveLength(3)
+})
+
+test('reconnection shares failed attempt time, with immediate manual retry', async ({ page, context }) => {
+  const server = await serve(context, catalog())
+  await page.goto('/')
+  await ready(page)
+  await context.setOffline(true)
+  await expect(page.locator('.sync')).toContainText('Be interneto')
+  await expire(page)
+  server.data = snapshot(catalog(3))
+  server.interrupt = true
+  await context.setOffline(false)
+  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
+  expect(server.requests).toHaveLength(4)
+  await page.reload()
+  await expect(titles(page)).toHaveCount(2)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.locator('.toast')).toContainText('Rodoma ankstesnė')
+  server.interrupt = false
+  await refresh(page)
+  await expect(titles(page)).toHaveCount(3)
+  expect(server.requests).toHaveLength(6)
+})
+
+test('a pending download never blocks local search, paging or another tab’s cold start', async ({ page, context }) => {
+  const server = await serve(context, catalog(41))
+  await page.goto('/')
+  await ready(page)
+  const { promise, resolve } = Promise.withResolvers()
+  server.data = snapshot(catalog(3))
+  server.beforeDownload = () => promise
+  await refresh(page)
+  try {
+    await expect(page.locator('.sync')).toContainText('Atsiunčiamas')
+    await page.keyboard.press('Escape')
+    await page.locator('#query').fill('ruta')
+    await page.locator('select').selectOption('year')
+    await expect(page).toHaveURL(/sort=year/)
+    await page.getByRole('link', { name: 'Kitas puslapis' }).click()
+    await expect(page.locator('.pages')).toHaveText('2 / 3')
+    const other = await context.newPage()
+    await other.goto('/dainos/41')
+    await expect(other.locator('.detail h1')).toHaveText('Rūta 40')
+    expect(server.requests).toHaveLength(4)
+    resolve()
+    await expect(other.locator('.detail h1')).toHaveText('Įrašo kataloge nėra')
+    await expect(titles(page)).toHaveCount(3)
+    expect(server.requests).toHaveLength(4)
+  } finally {
+    resolve()
+  }
 })

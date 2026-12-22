@@ -50,14 +50,15 @@ function score(entry: Entry, terms: ReturnType<typeof parse>, phrase: string) {
     if (field) {
       const match = fields[field]
       if (!match || (field === 'tipas' || field === 'metai' ? match !== value : !match.includes(value))) return -1
-    } else if (title.startsWith(value)) rank += 1
-    else if (title.includes(value)) rank += 2
-    else if (fields.pateikėjas?.includes(value)) rank += 3
-    else if (fields.vieta?.includes(value) || fields.metai === value || description.includes(value)) rank += 4
-    else if (fields.žodžiai?.includes(value)) rank += 5
+    } else if (title.includes(value)) rank = Math.max(rank, 2)
+    else if (fields.pateikėjas?.includes(value)) rank = Math.max(rank, 3)
+    else if (fields.vieta?.includes(value) || fields.metai === value || fields.albumas?.includes(value)
+      || description.includes(value)) rank = Math.max(rank, 4)
+    else if (fields.žodžiai?.includes(value)) rank = 5
     else return -1
   }
-  return phrase && title === phrase ? 0 : rank
+  if (phrase && title.startsWith(phrase)) return title === phrase ? 0 : 1
+  return rank
 }
 
 export function indexCatalog(catalog: Catalog) {
@@ -71,10 +72,9 @@ export function indexCatalog(catalog: Catalog) {
 
   function add(row: Row, extra: Entry['fields'], description?: string | null) {
     const year = row.year?.toString()
-    groups[row.kind].push({
-      row, title: fold(row.title), description: fold(description),
-      fields: { tipas: fold(singular[row.kind]), metai: year, vieta: fold(row.place), ...extra },
-    })
+    const title = fold(row.title)
+    const fields = { tipas: fold(singular[row.kind]), metai: year, vieta: fold(row.place), ...extra }
+    groups[row.kind].push({ row, title, description: fold(description), fields })
   }
   for (const a of catalog.albums) {
     const row: Row = { kind: 'albums', id: a.id, title: a.title, subtitle: songCount(a.songIds.length) }

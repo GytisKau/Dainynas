@@ -6,7 +6,11 @@ Iš projekto šakninio katalogo paleiskite `pnpm run publish:site`, tada `pnpm r
 Atverkite [vietinį dainyną](http://localhost:4174). Naršyti galima ir sustabdžius duomenų bazę.
 Diegimo, duomenų atnaujinimo ir patikros veiksmus rasite [svečio PWA apraše](docs/guest-pwa.md).
 
-Toliau aprašyta ankstesnė sistema ir jos API. Svečio programa veikia atskirai.
+## PWA paskyros
+
+Registracijai, prisijungimui, moderavimo sričiai ir naudotojų administravimui paleiskite [paskyrų serverį](docs/accounts.md). Jis naudoja atskirą duomenų bazę. Svečiai gali naršyti ir be jo.
+
+Toliau aprašyta ankstesnė sistema ir jos API. PWA ir jos paskyrų serveris veikia atskirai.
 
 ## API dokumentacija
 

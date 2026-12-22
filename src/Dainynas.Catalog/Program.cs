@@ -33,6 +33,17 @@ var albums = await db.Albums.Where(a => a.Published &&
     .ToListAsync();
 await transaction.CommitAsync();
 
+// Do not advance latest.json to a revision that guests cannot safely use.
+static bool PublicLink(string? link) => link is null ||
+    (Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+     uri.UserInfo.Length == 0 && !string.IsNullOrEmpty(uri.Host));
+
+if (performers.Any(p => p.Id <= 0 || string.IsNullOrWhiteSpace(p.Name) || !PublicLink(p.PhotoUrl)) ||
+    songs.Any(s => s.Id <= 0 || string.IsNullOrWhiteSpace(s.Title) ||
+                   !PublicLink(s.AudioUrl) || !PublicLink(s.ExternalArchiveUrl)) ||
+    albums.Any(a => a.Id <= 0 || string.IsNullOrWhiteSpace(a.Title)))
+    throw new InvalidDataException("Expected positive IDs, non-empty titles and public HTTPS URLs without credentials.");
+
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 {
     Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
@@ -60,12 +71,15 @@ using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize, leav
 
 Publish(file, snapshot);
 Publish(file + ".gz", compressed.ToArray());
-if (previous?.Revision != revision)
+var url = "/catalog/" + file;
+if (previous?.Revision != revision || previous.SchemaVersion != schemaVersion ||
+    previous.Size != snapshot.Length || previous.Url != url)
 {
-    var manifest = new Manifest(schemaVersion, revision, DateTimeOffset.UtcNow, snapshot.Length, "/catalog/" + file);
+    var manifest = new Manifest(schemaVersion, revision, DateTimeOffset.UtcNow, snapshot.Length, url);
     Publish("latest.json", JsonSerializer.SerializeToUtf8Bytes(manifest, json));
     // Keep superseded snapshots out of the next static site build.
-    if (previous is not null && System.Text.RegularExpressions.Regex.IsMatch(previous.Revision, "^[a-f0-9]{64}$"))
+    if (previous is not null && previous.Revision != revision &&
+        System.Text.RegularExpressions.Regex.IsMatch(previous.Revision, "^[a-f0-9]{64}$"))
     {
         var old = Path.Combine(directory, previous.Revision + ".json");
         File.Delete(old);
