@@ -8,7 +8,11 @@ Diegimo, duomenų atnaujinimo ir patikros veiksmus rasite [svečio PWA apraše](
 
 ## PWA paskyros
 
-Registracijai, prisijungimui, moderavimo sričiai ir naudotojų administravimui paleiskite [paskyrų serverį](docs/accounts.md). Jis naudoja atskirą duomenų bazę. Svečiai gali naršyti ir be jo.
+Registracijai, prisijungimui, asmeniniam katalogui, moderavimo sričiai ir naudotojų administravimui paleiskite [paskyrų serverį](docs/accounts.md). Jis naudoja atskirą duomenų bazę. Svečiai gali naršyti ir be jo.
+
+Registruoti naudotojai prisijungę prie interneto gali [kurti ir tvarkyti privačias dainas, pateikėjus ir albumus](docs/accounts.md#asmeninis-katalogas). Kiekviename skyriuje galima rinktis „Visi“, „Vieši“ arba „Mano“. Be interneto pasiekiamas viešas katalogas.
+
+Norėdami [viešinti ir moderuoti dainas](docs/accounts.md#dainų-viešinimas), paleiskite abi bazes komanda `pnpm run moderation:up`, paskyrų serverį ir PWA. Patvirtintos dainos automatiškai įtraukiamos į viešą katalogą. Svečiai gali skaityti paskutinę paskelbtą versiją ir sustabdžius abi bazes.
 
 Toliau aprašyta ankstesnė sistema ir jos API. PWA ir jos paskyrų serveris veikia atskirai.
 

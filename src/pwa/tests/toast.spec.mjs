@@ -23,8 +23,8 @@ async function openCatalog(page, context, path = '/dainos') {
 async function failUpdate(page) {
   await menu(page).click()
   await update(page).click()
-  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
-  await page.keyboard.press('Escape')
+  await expect(update(page)).toHaveAccessibleDescription(/Atnaujinti nepavyko/)
+  await menu(page).click()
   await expect(toast(page)).toBeVisible()
 }
 
@@ -59,7 +59,7 @@ test('a modal holds messages until closed, with room for mobile navigation', asy
   await openCatalog(page, context)
   await menu(page).click()
   await update(page).click()
-  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
+  await expect(update(page)).toHaveAccessibleDescription(/Atnaujinti nepavyko/)
   await expect(page.locator('.toast')).toBeHidden()
   await page.getByRole('button', { name: 'Uždaryti meniu' }).click()
   await expect(toast(page)).toBeVisible()

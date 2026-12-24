@@ -13,9 +13,11 @@ pnpm run publish:site
 pnpm run preview
 ```
 
-Atverkite [http://localhost:4174](http://localhost:4174). Atsivers „Dainos“. Antraštėje paspauskite „Meniu“. Čia rasite ryšio būseną, paskutinio patikrinimo laiką ir mygtuką „Atnaujinti katalogą“. Sulaukę užrašo „Pasiekiama be interneto“, išjunkite ryšį ir iš naujo atverkite dainyną.
+Atverkite [http://localhost:4174](http://localhost:4174). Atsivers „Dainos“. Antraštėje paspauskite „Meniu“. Užveskite pelę ant mygtuko „Atnaujinti katalogą“ arba pasirinkite jį klavišu „Tab“. Pasirodys katalogo būsena ir paskutinio sėkmingo patikrinimo laikas. Paaiškinimą užversite klavišu „Esc“.
 
-* `publish:site` paleidžia atskirą „PostgreSQL 16“ konteinerį, sukuria pradinę schemą ir duomenis tik naujoje bazėje, eksportuoja katalogą ir sustabdo konteinerį. Tada įdiegiamos PWA priklausomybės ir paruošiamas `src/pwa/dist`. Komanda failų niekur neišsiunčia.
+Jutikliniame ekrane palaikykite mygtuką nuspaudę pusę sekundės, jei norite tik peržiūrėti būseną. Trumpai palietę mygtuką atnaujinsite katalogą. Būsena bus rodoma atnaujinant ir dar tris sekundes baigus. Sulaukę užrašo „Pasiekiama be interneto“, išjunkite ryšį ir iš naujo atverkite dainyną.
+
+* `publish:site` paleidžia atskirą „PostgreSQL 16“ konteinerį, sukuria pradinę schemą ir duomenis tik naujoje bazėje, eksportuoja katalogą ir sustabdo konteinerį, jei pati jį paleido. Tada įdiegiamos PWA priklausomybės ir paruošiamas `src/pwa/dist`. Komanda failų niekur neišsiunčia.
 * `preview` pateikia paskutinį paruoštą leidimą. Paleidžiant jį iš naujo duomenų bazės nereikia. Sustabdykite su Ctrl+C.
 * Kuriant sąsają po pirmojo eksporto galima naudoti `pnpm run dev` ir [http://localhost:5174](http://localhost:5174). Šiuo režimu „Service Worker“ neregistruojamas. Veikimą be interneto tikrinkite su `preview`.
 
@@ -61,6 +63,8 @@ Eksportas apima tik paskelbtus įrašus. Paslėpus pateikėją paslepiamos jo da
 
 ## Statinių failų talpinimas
 
+Jei naudojate [automatinį dainų viešinimą](accounts.md#dainų-viešinimas), kelią `/catalog/` susiekite su atskiru serverio atnaujinamu aplanku. Šio aplanko nekeiskite diegdami naują PWA versiją. Vien svečio svetainei pakanka žemiau aprašytos statinės kopijos.
+
 Pateikite tik sėkmingai paruošto `src/pwa/dist` turinį atskiro HTTPS domeno šaknyje. Patogiausia visą leidimą pakeisti vienu veiksmu. Jei failai keliami po vieną, pirmiausia įkelkite naujus išteklius ir katalogo kopiją, tada atnaujinkite `latest.json`. Senus neviešintinus failus pašalinkite iš talpyklos ir svetainės.
 
 | Failai | HTTP nustatymai |
@@ -86,6 +90,6 @@ pnpm test
 
 Funkciniai testai tikrina skyrių paiešką ir naršymo būsenos atkūrimą su kelių šimtų dainų katalogu. Pasirenkamą spartos matavimą paleiskite atskirai komanda `pnpm --dir src/pwa run benchmark`. Naudojama 10 000 sintetinių dainų, 500 pateikėjų ir 250 albumų. „Chrome“ atveriamas 390 px pločio langas, procesoriaus darbas lėtinamas keturis kartus. Išvedami JSON ir „gzip“ dydžiai, indekso sudarymo trukmė bei 50 paieškų trukmės 95-asis procentilis. Šie matavimai yra informaciniai.
 
-## Paskyrų plėtra ateityje
+## Asmeninis katalogas
 
-Šiame leidime prieinamas tik viešas katalogas. Ateityje serveris pagal prisijungimo sesiją atrinks naudotojui leidžiamus asmeninius įrašus. Naršyklė galės juos sujungti su viešais įrašais ir filtruoti abu sąrašus. Asmeninės kopijos turės būti atskirtos pagal paskyrą ir išvalytos atsijungus. Moderatorių publikavimo užklausoms ir administratorių paskyrų valdymui bus skirti atskiri maršrutai ir teisės. Šios rolės savaime nesuteiks teisės tvarkyti katalogo.
+Registruoti naudotojai prisijungę prie interneto gali [tvarkyti asmeninį katalogą](accounts.md#asmeninis-katalogas). Privatūs įrašai saugomi atskiroje paskyrų bazėje. Jie nepatenka į viešą eksportą, „IndexedDB“ ar programos failų podėlį. Svečiai, moderatoriai ir administratoriai mato tik viešą katalogą.

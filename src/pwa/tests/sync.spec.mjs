@@ -7,8 +7,7 @@ async function openMenu(page) {
   return button
 }
 async function ready(page) {
-  await openMenu(page)
-  await expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
+  await expect(await openMenu(page)).toHaveAccessibleDescription(/Pasiekiama be interneto/)
 }
 const refresh = async page => (await openMenu(page)).click()
 const titles = page => page.locator('.songs.entry strong')
@@ -31,7 +30,7 @@ test('concurrent tabs share downloads and observe removals, additions and edits'
   await refresh(page)
   for (const tab of [page, other]) {
     await expect(titles(tab)).toHaveText(['Pakeista', 'Rūta 2'])
-    await tab.keyboard.press('Escape')
+    await tab.getByRole('button', { name: 'Meniu', exact: true }).click()
     await tab.getByRole('link', { name: 'Albumai', exact: true }).click()
     await expect(tab.getByText('Nieko nerasta')).toBeVisible()
     await tab.getByRole('link', { name: 'Dainos', exact: true }).click()
@@ -164,12 +163,12 @@ test('reconnection shares failed attempt time, with immediate manual retry', asy
   await page.goto('/')
   await ready(page)
   await context.setOffline(true)
-  await expect(page.locator('.sync')).toContainText('Be interneto')
+  await expect(await openMenu(page)).toHaveAccessibleDescription(/Be interneto/)
   await expire(page)
   server.data = snapshot(catalog(3))
   server.interrupt = true
   await context.setOffline(false)
-  await expect(page.locator('.sync')).toContainText('Atnaujinti nepavyko')
+  await expect(await openMenu(page)).toHaveAccessibleDescription(/Atnaujinti nepavyko/)
   expect(server.requests).toHaveLength(4)
   await page.reload()
   await expect(titles(page)).toHaveCount(2)
@@ -190,8 +189,8 @@ test('a pending download never blocks local search, paging or another tab’s co
   server.beforeDownload = () => promise
   await refresh(page)
   try {
-    await expect(page.locator('.sync')).toContainText('Atsiunčiamas')
-    await page.keyboard.press('Escape')
+    await expect(await openMenu(page)).toHaveAccessibleDescription(/Atsiunčiamas/)
+    await page.getByRole('button', { name: 'Meniu', exact: true }).click()
     await page.locator('#query').fill('ruta')
     await page.locator('select').selectOption('year')
     await expect(page).toHaveURL(/sort=year/)

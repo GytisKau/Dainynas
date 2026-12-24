@@ -11,6 +11,9 @@ importers:
       idb:
         specifier: ^8.0.3
         version: 8.0.4
+      interestfor:
+        specifier: 1.0.14
+        version: 1.0.14
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
@@ -1613,6 +1616,9 @@ packages:
 
   idb@8.0.4:
     resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
+
+  interestfor@1.0.14:
+    resolution: {integrity: sha512-EVSz6IH9dmbicI+wt51ve5Sylq3aKAFF2ex8c1uM+2J6jf4L4PqWNNcCDu2IogZy1makQWZx/f6kY455JpmxTQ==}
 
   internal-slot@1.1.0:
     resolution: {integrity: sha512-4gd7VpWNQNB4UKKCFFVcp1AVv+FMOgs9NKzjHKusc8jTMhd5eL1NqQqOpE0KzMds804/yHlglp3uxgluOqAPLw==}
@@ -3860,6 +3866,8 @@ snapshots:
   idb@7.1.1: {}
 
   idb@8.0.4: {}
+
+  interestfor@1.0.14: {}
 
   internal-slot@1.1.0:
     dependencies:

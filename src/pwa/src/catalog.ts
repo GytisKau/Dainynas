@@ -1,4 +1,18 @@
+export type PublicationStatus = 'Pending' | 'Rejected' | 'Approved' | 'Published' | 'Cancelled'
+export type Publication = {
+  id: number
+  status: PublicationStatus
+  submittedAt: string
+  note: string | null
+  decidedAt: string | null
+  publicSongId: number | null
+  publishedAt: string | null
+  revision: string | null
+}
+
+export type PerformerFields = Pick<Performer, 'name' | 'birthYear' | 'residence' | 'photoUrl'>
 export type Performer = {
+  proposal?: { fields: PerformerFields, publicId: number | null, locked: boolean } | null
   id: number
   name: string
   birthYear: number | null
@@ -7,6 +21,7 @@ export type Performer = {
 }
 
 export type Song = {
+  publication?: Publication | null
   id: number
   title: string
   performerId: number

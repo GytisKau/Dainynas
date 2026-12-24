@@ -1,6 +1,6 @@
 import { useEffect, useState, ViewTransition } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowDownUp, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowDownUp, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { names, type Kind } from './query.ts'
 import type { Results } from './search.ts'
 import { SearchBox } from './SearchBox.tsx'
@@ -8,12 +8,15 @@ import { Rows } from './Rows.tsx'
 import { catalogSort, catalogUrl } from './routes.ts'
 import { CatalogTabs } from './CatalogTabs.tsx'
 
-export function Browse({ kind, results, search, pathname }: {
-  kind: Kind, results: Results, search: string, pathname: string
+export function Browse({ kind, results, search, pathname, personal }: {
+  kind: Kind, results: Results, search: string, pathname: string, personal: boolean
 }) {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const sort = catalogSort(kind, params)
+  const scope = params.get('rodinys') ?? ''
+  const reset = new URLSearchParams(params)
+  reset.delete('q')
   const { total: count, page, pages } = results
   const [announcement, setAnnouncement] = useState('')
 
@@ -49,12 +52,21 @@ export function Browse({ kind, results, search, pathname }: {
         </select>
       </label>
     </div>
+    {personal && <div className="account catalog-actions">
+      <div role="group" aria-label="Rodyti įrašus" className="visibility">
+        {Object.entries({ '': 'Visi', viesi: 'Vieši', mano: 'Mano' }).map(([value, label]) =>
+          <button key={value} aria-pressed={scope === value} onClick={() => update('rodinys', value)}>{label}</button>)}
+      </div>
+      <Link className="primary" to={pathname + '/prideti' + search}><Plus size={18} aria-hidden="true"/>Pridėti</Link>
+    </div>}
     <p className="sr-only" role="status">{announcement}</p>
     <ViewTransition key={kind} default="none" enter="catalog-list" exit="catalog-list">
       <div>
         {count === 0 ? <div className="empty">
-          <h2>Nieko nerasta</h2><p>Pabandykite kitus žodžius arba pašalinkite filtrą.</p>
-          <Link to={catalogUrl(new URLSearchParams(sort === 'rank' ? {} : { sort }), kind, 1)} replace>Išvalyti paiešką</Link>
+          {personal && scope === 'mano' && !q ? <h2>Dar neturite savo įrašų</h2> : <>
+            <h2>Nieko nerasta</h2><p>Pabandykite kitus žodžius arba pašalinkite filtrą.</p>
+            <Link to={catalogUrl(reset, kind, 1)} replace>Išvalyti paiešką</Link>
+          </>}
         </div> : <section>
           <h2 className="group-heading">{names[kind]} <span>{count}</span></h2>
           <Rows rows={results.rows} back={pathname + search}/>

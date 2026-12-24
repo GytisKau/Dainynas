@@ -1,38 +1,12 @@
 import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { CheckCheck, CloudOff, Menu, RefreshCw, WifiOff, X } from 'lucide-react'
-import { refresh, type useCatalog } from './client.ts'
+import { Menu, X } from 'lucide-react'
+import type { useCatalog } from './client.ts'
+import { CatalogRefresh } from './CatalogRefresh.tsx'
 import { useToast } from './Toast.tsx'
 import { AccountMenu } from './AuthProvider.tsx'
 
 type Connection = ReturnType<typeof useCatalog>
 const narrow = matchMedia('(max-width: 660px)')
-
-function CatalogStatus({ sync, online, shell, crashed }: Connection) {
-  const busy = !crashed && sync.phase !== 'ready' && sync.phase !== 'failed'
-  const checked = sync.checked && new Date(sync.checked)
-  const message = crashed ? 'Katalogo klaida'
-    : !online ? 'Be interneto'
-    : !busy && sync.failure === 'storage' ? 'Nepavyko išsaugoti'
-    : sync.phase === 'failed' ? 'Atnaujinti nepavyko'
-    : sync.phase === 'downloading' ? 'Atsiunčiamas katalogas…'
-    : busy ? 'Tikrinamas katalogas…'
-    : sync.saved && shell ? 'Pasiekiama be interneto' : 'Pasiekiama tik dabar'
-  const StatusIcon = !online ? WifiOff : !sync.saved || sync.phase === 'failed' ? CloudOff : CheckCheck
-  return <>
-    <div className="sync" role="status">
-      <div className="flex items-center gap-2">
-        {busy ? <progress aria-label={message}/> : <StatusIcon size={18} aria-hidden="true"/>}
-        {message}
-      </div>
-      {checked && <small>Tikrinta <time dateTime={checked.toISOString()}>
-        {checked.toLocaleDateString('lt-LT')} {checked.toLocaleTimeString('lt-LT', { timeStyle: 'short' })}
-      </time></small>}
-    </div>
-    <button className="refresh" disabled={busy} onClick={crashed ? () => location.reload() : refresh}>
-      <RefreshCw size={18} aria-hidden="true"/>Atnaujinti katalogą
-    </button>
-  </>
-}
 
 function Drawer({ children }: { children: ReactNode }) {
   const id = useId()
@@ -136,7 +110,7 @@ export const AppMenu = memo(function AppMenu(connection: Connection) {
     return () => narrow.removeEventListener('change', resize)
   }, [setModalOpen])
 
-  const content = <><CatalogStatus {...connection}/><AccountMenu/></>
+  const content = <><CatalogRefresh {...connection}/><AccountMenu/></>
   if (mobile) return <Drawer>{content}</Drawer>
   if (!('popover' in HTMLElement.prototype)) return <>
     <button className="menu-toggle" aria-label="Meniu" aria-haspopup="dialog" aria-controls={id}

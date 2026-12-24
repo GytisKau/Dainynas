@@ -1,0 +1,80 @@
+/* Section history owns the scroll position while the session is restored. */
+.catalog { overflow-anchor: none; }
+.catalog, .detail, .editor { container-type: inline-size; }
+.catalog-actions, .record-actions, .performer-choice, .form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+.account:is(.catalog-actions, .record-actions) { margin-block: 1rem 1.5rem; }
+.catalog-actions { justify-content: space-between; }
+.visibility {
+  display: flex;
+  align-items: center;
+  padding: .2rem;
+  background: var(--soft);
+  border-radius: .75rem;
+  color: var(--muted);
+}
+.visibility button {
+  min-height: 44px;
+  padding-inline: clamp(.55rem, 2vw, 1.2rem);
+  border-radius: .6rem;
+  font-size: .94rem;
+  font-weight: 600;
+}
+.visibility button:hover { color: var(--accent); }
+.visibility [aria-pressed=true] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #0002;
+}
+.private, .editor p.private {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--accent);
+  font-size: .92rem;
+}
+.record-actions .private { margin-inline-end: auto; min-height: 44px; }
+.account .danger { color: var(--rust); }
+.account .delete { background: var(--rust); }
+.account .delete:hover { background: var(--rust); text-decoration: underline; }
+.entry .sub, .detail .facts { overflow-wrap: anywhere; }
+.editor > .account-panel:not(dialog) { width: min(100%, 44rem); margin-block: 1rem; }
+.editor h1 { margin-bottom: 0; }
+.editor form, .editor form > *, .editor fieldset, .field-pair > div { min-inline-size: 0; }
+.editor textarea { width: 100%; resize: vertical; }
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.performer-choice select { flex: 1 1 15rem; }
+.form-actions { justify-content: flex-end; border-top: 1px solid var(--line); padding-block-start: 1rem; }
+.editor .form-actions .primary { width: auto; }
+.editor .notice, .confirm .notice { margin-top: 1rem; }
+.tracks legend { font-weight: 600; }
+.tracks ol { margin-block: .35rem 1.2rem; }
+.tracks ol li, .track-options button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  border-bottom: 1px solid var(--line);
+  padding-block: .35rem;
+}
+.tracks ol li { flex-wrap: wrap; }
+.tracks ol span { flex: 1 1 10rem; }
+.tracks ol div { margin-inline-start: auto; }
+.tracks button { min-width: 44px; min-height: 44px; color: var(--accent); border-radius: .5rem; }
+.tracks button:enabled:hover { background: var(--soft); }
+.tracks button:disabled { opacity: .4; }
+.tracks svg { width: 1.15rem; height: 1.15rem; margin-inline: auto; }
+.track-options { margin-top: .5rem; max-height: 16rem; overflow: auto; padding: 6px; }
+.track-options button { width: 100%; text-align: start; font-size: .94rem; padding-inline: .5rem; }
+.track-options svg { margin-inline: 0; }
+@container (width < 27rem) {
+  .catalog-actions .primary { flex: auto; }
+  .visibility { flex: auto; }
+  .visibility button { flex: 1; }
+  .record-actions .private { width: 100%; }
+  .record-actions > .secondary { flex: auto; }
+  .performer-choice button, .form-actions > * { flex: 1 1 auto; }
+}

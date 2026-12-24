@@ -7,6 +7,7 @@ public record Song(int Id, string Title, int PerformerId, int? RecordingYear, st
     string? Lyrics, string? AudioUrl, string? ExternalArchiveUrl, bool Published);
 public record Album(int Id, string Title, string? Description, bool Published);
 public record Track(int AlbumId, int SongId, int Position);
+public record PublicationReceipt(Guid Id, Guid? ProposalId, int SongId, int PerformerId);
 
 public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options)
 {
@@ -14,6 +15,7 @@ public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options)
     public DbSet<Song> Songs => Set<Song>();
     public DbSet<Album> Albums => Set<Album>();
     public DbSet<Track> Tracks => Set<Track>();
+    public DbSet<PublicationReceipt> PublicationReceipts => Set<PublicationReceipt>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {

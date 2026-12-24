@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { LogIn, LogOut, ShieldCheck, UserPlus, UserRound, UsersRound } from 'lucide-react'
 import { auth, roles } from './auth.ts'
@@ -8,7 +8,13 @@ const Context = createContext<ReturnType<typeof auth.snapshot> | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(auth.subscribe, auth.snapshot)
+  const role = state.user?.role
   const toast = useToast()
+  useLayoutEffect(() => {
+    if (!role) return
+    document.documentElement.dataset.role = role
+    return () => { delete document.documentElement.dataset.role }
+  }, [role])
   useEffect(auth.start, [])
   useEffect(() => {
     if (state.status === 'expired') toast.info({

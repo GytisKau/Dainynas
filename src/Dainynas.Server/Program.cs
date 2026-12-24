@@ -34,9 +34,12 @@ if (!seed)
     var jwt = new JwtSettings(builder.Configuration);
     services.AddSingleton(jwt);
     services.AddScoped<SessionService>();
+    services.AddSingleton<PublicationWorker>();
+    services.AddHostedService(sp => sp.GetRequiredService<PublicationWorker>());
     services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(jwt.Configure);
 }
 services.AddAuthorization();
+services.AddSingleton<PublishedCatalog>();
 services.AddControllers();
 services.AddRateLimiter(options =>
 {

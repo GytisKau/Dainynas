@@ -9,6 +9,7 @@ import { detailUrl, returnUrl } from './routes.ts'
 import { sectionUrl } from './sections.ts'
 import { useToast } from './Toast.tsx'
 import { mediaErrors } from './messages.ts'
+import { RecordActions } from './RecordActions.tsx'
 
 function ArchiveMedia({ type, src, title }: { type: keyof typeof mediaErrors, src: string, title: string }) {
   const toast = useToast()
@@ -36,10 +37,12 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
   const back: string = state?.back ?? (search ? returnUrl(kind, search) : sectionUrl(kind))
   const title = detail?.kind === 'songs' ? detail.song.title
     : detail?.kind === 'performers' ? detail.performer.name : detail?.album.title
+  const id = detail?.kind === 'songs' ? detail.song.id
+    : detail?.kind === 'performers' ? detail.performer.id : detail?.album.id
 
   useEffect(() => {
-    document.title = (title ?? 'Katalogas') + ' · Dainynas'
-  }, [title])
+    document.title = (id && id < 0 ? 'Privatus įrašas' : title ?? 'Katalogas') + ' · Dainynas'
+  }, [title, id])
 
   return <>
     <ViewTransition default="none" enter="catalog-detail" exit="catalog-detail">
@@ -48,9 +51,11 @@ export function Details({ kind, detail, online }: { kind: Kind, detail?: Detail,
         {detail ? <>
           <p className="kicker">{singular[kind]}</p>
           <h1>{title}</h1>
+          {id && id < 0 && <RecordActions kind={kind} id={id} back={back} title={title!} detail={detail}/>}
           {detail.kind === 'songs' ? <>
             <p className="facts">
-              <Link to={detailUrl('performers', detail.performer.id, back)} state={{ back }}>{detail.performer.name}</Link>
+              {detail.performer ? <Link to={detailUrl('performers', detail.performer.id, back)} state={{ back }}>
+                {detail.performer.name}</Link> : <span>Pateikėjas nepasiekiamas</span>}
               {detail.song.recordingYear && <span>{detail.song.recordingYear} m.</span>}
               <span>{detail.song.recordingPlace}</span>
             </p>

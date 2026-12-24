@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 
 async function loaded(page) {
   await page.getByRole('button', { name: 'Meniu', exact: true }).click()
-  await expect(page.getByText('Pasiekiama be interneto')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Atnaujinti katalogą' }))
+    .toHaveAccessibleDescription(/Pasiekiama be interneto/)
   await page.keyboard.press('Escape')
   await expect(page.getByText('Pasiekiama be interneto')).toBeHidden()
 }

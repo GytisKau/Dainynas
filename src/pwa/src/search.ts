@@ -6,6 +6,7 @@ export type Query = {
   kind: Kind
   page: number
   sort: 'rank' | 'name' | 'year'
+  scope?: 'all' | 'public' | 'mine'
 }
 export type Row = {
   kind: Kind
@@ -15,9 +16,10 @@ export type Row = {
   year?: number | null
   place?: string | null
   audio?: boolean
+  status?: NonNullable<Song['publication']>['status']
 }
 export type Detail =
-  | { kind: 'songs', song: Song, performer: Performer, albums: Row[] }
+  | { kind: 'songs', song: Song, performer?: Performer, albums: Row[] }
   | { kind: 'performers', performer: Performer, songs: Row[] }
   | { kind: 'albums', album: Album, songs: Row[] }
 
@@ -69,6 +71,8 @@ export function indexCatalog(catalog: Catalog) {
   const byPerformer = new Map<number, Row[]>()
   const songRows = new Map<number, Row>()
   const songAlbums = new Map<number, Row[]>()
+  const ownPublicSongs = new Set(catalog.songs.flatMap(s =>
+    s.id < 0 && s.publication?.publicSongId ? [s.publication.publicSongId] : []))
 
   function add(row: Row, extra: Entry['fields'], description?: string | null) {
     const year = row.year?.toString()
@@ -86,17 +90,18 @@ export function indexCatalog(catalog: Catalog) {
     }
   }
   for (const s of catalog.songs) {
-    const performer = performers.get(s.performerId)!
+    const performer = performers.get(s.performerId)
     const row: Row = {
       kind: 'songs', id: s.id, title: s.title, year: s.recordingYear,
-      place: s.recordingPlace, subtitle: performer.name, audio: Boolean(s.audioUrl),
+      place: s.recordingPlace, subtitle: performer?.name ?? 'Pateikėjas nepasiekiamas', audio: Boolean(s.audioUrl),
+      status: s.publication?.status,
     }
     songRows.set(s.id, row)
     const list = byPerformer.get(s.performerId) ?? []
     list.push(row)
     byPerformer.set(s.performerId, list)
     add(row, {
-      pateikėjas: fold(performer.name), žodžiai: fold(s.lyrics),
+      pateikėjas: fold(performer?.name), žodžiai: fold(s.lyrics),
       albumas: songAlbums.get(s.id)?.map(a => fold(a.title)).join('\n'),
     })
   }
@@ -120,12 +125,28 @@ export function indexCatalog(catalog: Catalog) {
     performers: { ...locationsAndYears(groups.performers), pateikėjas: names },
     albums: { albumas: titles },
   }
+  const personalSongs = catalog.songs.filter(s => s.id < 0)
+  const mine = {
+    songs: {
+      ...locationsAndYears(groups.songs.filter(e => e.row.id < 0)),
+      pateikėjas: personalSongs.flatMap(s => performers.get(s.performerId)?.name ?? []),
+      albumas: personalSongs.flatMap(s => songAlbums.get(s.id)?.map(a => a.title) ?? []),
+    },
+    performers: {
+      ...locationsAndYears(groups.performers.filter(e => e.row.id < 0)),
+      pateikėjas: catalog.performers.filter(p => p.id < 0).map(p => p.name),
+    },
+    albums: { albumas: catalog.albums.filter(a => a.id < 0).map(a => a.title) },
+  }
 
   function search(query: Query): Results {
     const terms = parse(query.q)
     const phrase = terms.filter(t => !t.field).map(t => t.value).join(' ')
     const hits: { row: Row, rank: number }[] = []
     for (const entry of groups[query.kind]) {
+      if (query.scope === 'mine' && entry.row.id > 0) continue
+      if (query.scope === 'public' && entry.row.id < 0) continue
+      if (query.scope !== 'public' && query.kind === 'songs' && ownPublicSongs.has(entry.row.id)) continue
       const rank = score(entry, terms, phrase)
       if (rank >= 0) hits.push({ row: entry.row, rank })
     }
@@ -136,19 +157,22 @@ export function indexCatalog(catalog: Catalog) {
     const pages = Math.ceil(hits.length / size)
     const page = Math.max(1, Math.min(pages, query.page))
     const rows = hits.slice((page - 1) * size, page * size).map(h => h.row)
-    return { rows, total: hits.length, page, pages, suggestions: suggestions(query.q, query.kind, values[query.kind]) }
+    const choices = query.scope === 'mine' ? mine : values
+    return { rows, total: hits.length, page, pages, suggestions: suggestions(query.q, query.kind, choices[query.kind]) }
   }
 
   function detail(kind: Kind, id: number): Detail | undefined {
     if (kind === 'songs') {
       const song = songs.get(id)
-      if (song) return { kind, song, performer: performers.get(song.performerId)!, albums: songAlbums.get(id) ?? [] }
+      if (song) return { kind, song, performer: performers.get(song.performerId), albums: songAlbums.get(id) ?? [] }
     } else if (kind === 'performers') {
       const performer = performers.get(id)
       if (performer) return { kind, performer, songs: byPerformer.get(id) ?? [] }
     } else {
       const album = albums.get(id)
-      if (album) return { kind, album, songs: album.songIds.map(songId => songRows.get(songId)!) }
+      if (album) return { kind, album, songs: album.songIds.map(songId => songRows.get(songId) ?? {
+        kind: 'songs', id: songId, title: 'Daina nepasiekiama', subtitle: 'Pašalinta iš viešo katalogo',
+      }) }
     }
   }
   return { search, detail }

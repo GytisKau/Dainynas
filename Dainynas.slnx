@@ -5,5 +5,7 @@
     </Project>
     <Project Path="src/Dainynas.Api/Dainynas.Api.csproj" />
     <Project Path="src/Dainynas.Server/Dainynas.Server.csproj" />
+    <Project Path="src/Dainynas.Catalog.Core/Dainynas.Catalog.Core.csproj" />
+    <Project Path="src/Dainynas.Catalog/Dainynas.Catalog.csproj" />
   </Folder>
 </Solution>

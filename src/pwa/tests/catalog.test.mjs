@@ -4,6 +4,43 @@ import { catalog, snapshot } from './fixture.mjs'
 import { parseCatalog, parseManifest, decodeCatalog } from '../src/catalog.ts'
 import { indexCatalog } from '../src/search.ts'
 import { parse } from '../src/query.ts'
+import { combined, personalRecords, reference } from '../src/personal.ts'
+
+test('personal links, filters and paging stay distinct when public IDs overlap or disappear', () => {
+  const published = catalog(25)
+  const data = personalRecords({
+    performers: [{ id: 1, name: 'Ieva' }],
+    songs: [
+      { id: 1, title: 'Vakaras', performer: reference(-1) },
+      { id: 2, title: 'Aušra', performer: reference(1) },
+    ],
+    albums: [{ id: 1, title: 'Mano albumas', songs: [reference(1), reference(-1)] }],
+  })
+  const index = indexCatalog(combined(published, data))
+  const search = (q, scope = 'mine') => index.search({ q, kind: 'songs', scope, page: 1, sort: 'name' })
+  assert.equal(search('', 'all').total, 27)
+  assert.deepEqual(search('').rows.map(s => s.id), [-2, -1])
+  assert.deepEqual(search('albumas:mano').rows.map(s => s.id), [-1])
+  assert.deepEqual(search('pateikejas:armonaite').rows.map(s => s.id), [-2])
+  assert.equal(index.detail('songs', -1).performer.name, 'Ieva')
+  assert.deepEqual(index.detail('albums', -1).songs.map(s => s.id), [1, -1])
+  assert.equal(indexCatalog(published).search({ q: 'albumas:mano', kind: 'songs', page: 1, sort: 'name' }).total, 0)
+  const missing = indexCatalog(data)
+  assert.equal(missing.detail('songs', -2).performer, undefined)
+  assert.equal(missing.detail('albums', -1).songs[0].title, 'Daina nepasiekiama')
+})
+
+test('a linked original replaces its public copy only in the combined song list', () => {
+  const c = catalog()
+  c.songs.push({ ...c.songs[0], id: -10, title: 'Mano originalas',
+    publication: { status: 'Published', publicSongId: 1 } })
+  const index = indexCatalog(c)
+  const ids = scope => index.search({ q: '', kind: 'songs', scope, page: 1, sort: 'rank' }).rows.map(row => row.id)
+  assert.deepEqual(ids('all'), [2, -10])
+  assert.deepEqual(ids('public'), [1, 2])
+  assert.deepEqual(ids('mine'), [-10])
+  assert.equal(index.detail('songs', 1).song.title, 'Rūta 0')
+})
 
 test('validates hash, version, shape, IDs, origin and relationships', async () => {
   const { manifest, body } = snapshot(catalog())

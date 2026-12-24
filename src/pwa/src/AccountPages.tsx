@@ -1,12 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { ArrowLeft, Eye, EyeOff, Inbox, UserRound } from 'lucide-react'
-import { api, ApiError, auth, roles, type User } from './auth.ts'
+import { ArrowLeft, Eye, EyeOff, UserRound } from 'lucide-react'
+import { ApiError, auth, roles, type User } from './auth.ts'
 import { useAuth } from './AuthProvider.tsx'
 import { AdminUsers } from './AdminUsers.tsx'
 import { useToast } from './Toast.tsx'
+import { sectionUrl } from './sections.ts'
+import { Moderator } from './Moderation.tsx'
 
-export const accountPaths = ['/prisijungti', '/registracija', '/paskyra', '/moderavimas', '/administravimas/naudotojai']
+const accountPaths = ['/prisijungti', '/registracija', '/paskyra', '/moderavimas', '/administravimas/naudotojai']
+
+const reviewPath = /^\/moderavimas\/([1-9]\d*)$/
+export function isAccountPage(path: string) {
+  return accountPaths.includes(path) || reviewPath.test(path)
+}
 
 function Password({ id, label, fresh = false, hint = false }: {
   id: string, label: string, fresh?: boolean, hint?: boolean
@@ -53,7 +60,6 @@ function AccountForm({ account, register }: { account?: User, register: boolean 
       } else {
         await auth.login(register ? 'register' : 'login', value('email').trim(),
           value(register ? 'newPassword' : 'password'))
-        navigate('/paskyra', { replace: true })
       }
     } catch (reason) {
       const status = reason instanceof ApiError && reason.status
@@ -93,18 +99,6 @@ function AccountForm({ account, register }: { account?: User, register: boolean 
   </div>
 }
 
-function Moderator() {
-  const [status, setStatus] = useState('Tikrinama prieiga…')
-  useEffect(() => {
-    void api('moderation').then(() => setStatus('Publikavimo prašymų nėra.'))
-      .catch(() => setStatus('Nepavyko atverti moderavimo puslapio.'))
-  }, [])
-  return <div className="account-panel">
-    <h1>Moderavimas</h1><h2>Publikavimo prašymai</h2>
-    <p className="flex items-center gap-2" role="status"><Inbox aria-hidden="true"/>{status}</p>
-  </div>
-}
-
 function Content({ online }: { online: boolean }) {
   const { pathname } = useLocation()
   const { user, status } = useAuth()
@@ -117,11 +111,14 @@ function Content({ online }: { online: boolean }) {
   </div>
   if (status === 'restoring') return <p role="status">Atkuriama sesija…</p>
   if (pathname === '/prisijungti' || pathname === '/registracija') {
-    return user ? <Navigate to="/paskyra" replace/> : <AccountForm key={pathname} register={pathname === '/registracija'}/>
+    return user ? <Navigate to={sectionUrl('songs')} replace/> : <AccountForm key={pathname} register={pathname === '/registracija'}/>
   }
   if (!user) return <Navigate to="/prisijungti" replace/>
   if (pathname === '/paskyra') return <AccountForm account={user} register={false} key={user.id}/>
-  if (pathname === '/moderavimas' && user.role === 'Moderator') return <Moderator/>
+  if (user.role === 'Moderator') {
+    const id = reviewPath.exec(pathname)?.[1]
+    if (pathname === '/moderavimas' || id) return <Moderator key={user.id} requestId={id}/>
+  }
   if (pathname === '/administravimas/naudotojai' && user.role === 'Admin') return <AdminUsers key={user.id} self={user.id}/>
   return <h1>Neturite teisės peržiūrėti šio puslapio.</h1>
 }

@@ -43,6 +43,20 @@ public sealed class AccountsDb(DbContextOptions<AccountsDb> options)
     public const string Local = "Host=127.0.0.1;Port=55433;Database=accounts;Username=accounts;Password=local-accounts";
     public DbSet<RefreshSession> Sessions => Set<RefreshSession>();
     public DbSet<RefreshToken> Tokens => Set<RefreshToken>();
+    public DbSet<PersonalPerformer> Performers => Set<PersonalPerformer>();
+    public DbSet<PersonalSong> Songs => Set<PersonalSong>();
+    public DbSet<PersonalAlbum> Albums => Set<PersonalAlbum>();
+    public DbSet<PersonalTrack> Tracks => Set<PersonalTrack>();
+    public DbSet<PublicationRequest> PublicationRequests => Set<PublicationRequest>();
+    public DbSet<PublicationJob> PublicationJobs => Set<PublicationJob>();
+    public DbSet<PublicationDecision> PublicationDecisions => Set<PublicationDecision>();
+    public DbSet<PublicationLink> PublicationLinks => Set<PublicationLink>();
+    public DbSet<PerformerProposal> PerformerProposals => Set<PerformerProposal>();
+
+    public IQueryable<PublicationRequest> Requests => PublicationRequests
+        .Include(r => r.Proposal).Include(r => r.Decision).Include(r => r.Job).Include(r => r.Link);
+    public IQueryable<PublicationRequest> LockedRequests => PublicationRequests
+        .Where(r => r.State == PublicationState.Pending || r.State == PublicationState.Approved);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -53,6 +67,8 @@ public sealed class AccountsDb(DbContextOptions<AccountsDb> options)
         users.HasIndex(x => x.NormalizedEmail).IsUnique();
         builder.Entity<RefreshToken>().HasKey(t => t.Hash);
         builder.Entity<RefreshSession>().HasIndex(s => s.ExpiresAt);
+        PersonalCatalog.Configure(builder);
+        PublicationRequest.Configure(builder);
     }
 
     // All session changes take the account lock first, including login and revocation.

@@ -103,6 +103,284 @@ namespace Dainynas.Server.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dainynas.Server.PerformerProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PublicPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Resolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PerformerProposals");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalAlbum", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Albums");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalPerformer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BirthYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Residence")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Performers");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalSong", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AudioUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalArchiveUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Lyrics")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PersonalPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PublicPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecordingPlace")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RecordingYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "PersonalPerformerId");
+
+                    b.ToTable("Songs", t =>
+                        {
+                            t.HasCheckConstraint("one_performer", "num_nonnulls(\"PublicPerformerId\", \"PersonalPerformerId\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalTrack", b =>
+                {
+                    b.Property<int>("AlbumId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PersonalSongId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PublicSongId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("AlbumId", "Position");
+
+                    b.HasIndex("AlbumId", "PersonalSongId")
+                        .IsUnique();
+
+                    b.HasIndex("AlbumId", "PublicSongId")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerId", "AlbumId");
+
+                    b.HasIndex("OwnerId", "PersonalSongId");
+
+                    b.ToTable("Tracks", t =>
+                        {
+                            t.HasCheckConstraint("one_song", "num_nonnulls(\"PublicSongId\", \"PersonalSongId\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationDecision", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Approved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ExistingPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ModeratorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicationDecisions");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("NextAttempt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextAttempt");
+
+                    b.ToTable("PublicationJobs");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PublicPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PublicSongId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Revision")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicSongId")
+                        .IsUnique();
+
+                    b.ToTable("PublicationLinks");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("Key")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PerformerJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("PublicPerformerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SongId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SongJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.HasIndex("ProposalId");
+
+                    b.HasIndex("OwnerId", "SongId")
+                        .IsUnique()
+                        .HasFilter(" \"State\" IN ('Pending','Approved','Published') ");
+
+                    b.ToTable("PublicationRequests");
+                });
+
             modelBuilder.Entity("Dainynas.Server.RefreshSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -212,6 +490,97 @@ namespace Dainynas.Server.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Dainynas.Server.PersonalAlbum", b =>
+                {
+                    b.HasOne("Dainynas.Server.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalPerformer", b =>
+                {
+                    b.HasOne("Dainynas.Server.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalSong", b =>
+                {
+                    b.HasOne("Dainynas.Server.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dainynas.Server.PersonalPerformer", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "PersonalPerformerId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalTrack", b =>
+                {
+                    b.HasOne("Dainynas.Server.PersonalAlbum", null)
+                        .WithMany("Tracks")
+                        .HasForeignKey("OwnerId", "AlbumId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dainynas.Server.PersonalSong", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "PersonalSongId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationDecision", b =>
+                {
+                    b.HasOne("Dainynas.Server.PublicationRequest", null)
+                        .WithOne("Decision")
+                        .HasForeignKey("Dainynas.Server.PublicationDecision", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationJob", b =>
+                {
+                    b.HasOne("Dainynas.Server.PublicationRequest", null)
+                        .WithOne("Job")
+                        .HasForeignKey("Dainynas.Server.PublicationJob", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationLink", b =>
+                {
+                    b.HasOne("Dainynas.Server.PublicationRequest", null)
+                        .WithOne("Link")
+                        .HasForeignKey("Dainynas.Server.PublicationLink", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationRequest", b =>
+                {
+                    b.HasOne("Dainynas.Server.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dainynas.Server.PerformerProposal", "Proposal")
+                        .WithMany()
+                        .HasForeignKey("ProposalId");
+
+                    b.Navigation("Proposal");
+                });
+
             modelBuilder.Entity("Dainynas.Server.RefreshSession", b =>
                 {
                     b.HasOne("Dainynas.Server.Account", "User")
@@ -259,6 +628,20 @@ namespace Dainynas.Server.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PersonalAlbum", b =>
+                {
+                    b.Navigation("Tracks");
+                });
+
+            modelBuilder.Entity("Dainynas.Server.PublicationRequest", b =>
+                {
+                    b.Navigation("Decision");
+
+                    b.Navigation("Job");
+
+                    b.Navigation("Link");
                 });
 #pragma warning restore 612, 618
         }

@@ -44,10 +44,13 @@ function publish(next: State, credentials?: Session) {
   if (!navigator.onLine || !hint) return
   if (credentials) {
     const expires = Date.parse(credentials.expiresAt)
+    const deadline = Date.parse(credentials.sessionExpiresAt)
     // In the final minute the access and session expiry coincide. Don't rotate in a loop.
-    const renewal = expires >= Date.parse(credentials.sessionExpiresAt) ? expires : expires - 60_000
+    const renewal = expires >= deadline ? deadline : expires - 60_000
     timer = window.setTimeout(() => {
-      if (!document.hidden || expires <= Date.now()) void synchronize()
+      if (Date.now() >= deadline) check()
+      else if (!document.hidden) void synchronize()
+      else timer = window.setTimeout(check, deadline - Date.now())
     }, Math.max(0, renewal - Date.now()))
   } else if (next.status === 'offline' || next.status === 'signingOut') {
     timer = window.setTimeout(() => void synchronize(), 15_000)
@@ -126,7 +129,8 @@ function check() {
     publish(initial())
   }
   if (!hint) return
-  if (!navigator.onLine) publish(initial())
+  if (session && Date.parse(session.sessionExpiresAt) <= Date.now()) expire()
+  else if (!navigator.onLine) publish(initial())
   else if (!session || Date.parse(session.expiresAt) - Date.now() <= 60_000) void synchronize()
 }
 
@@ -166,6 +170,7 @@ export const auth = {
     })
   },
   logout() {
+    if (!window.dispatchEvent(new Event('dainynas:logout', { cancelable: true }))) return
     writeHint('logout')
     publish({ status: 'signingOut' })
     void synchronize()
