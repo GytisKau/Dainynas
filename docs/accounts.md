@@ -60,14 +60,16 @@ Prisijungę kaip registruotas naudotojas kiekviename skyriuje galite pasirinkti 
 - Albumas gali būti tuščias. Viešas ir savo dainas pridėkite po vieną, jų eilę keiskite rodyklėmis. Ta pati daina albume gali būti tik kartą.
 - Atverkite privatų įrašą, kad jį redaguotumėte arba ištrintumėte. Prieš ištrinant dainą reikia pašalinti ją iš albumų. Prieš ištrinant pateikėją reikia pakeisti jo dainų pateikėją arba ištrinti dainas. Ištrynus albumą dainos išlieka.
 
-Asmeniniam katalogui reikia interneto ryšio. Naršyklė įrašus laiko tik atmintyje. Atsijungus, pasikeitus paskyrai, nutrūkus ryšiui ar pasibaigus sesijai jie pašalinami. Viešo katalogo kopija lieka įrenginyje. Prisijungus, atkūrus ryšį, pasirinkus „Atnaujinti katalogą“ arba pakeitus įrašą įkeliamas visas asmeninis katalogas. Kiti atverti skirtukai gauna pranešimą apie pakeitimą ir įrašus atsisiunčia patys.
+Asmeniniam katalogui reikia interneto ryšio. Naršyklė įrašus laiko tik atmintyje. Atsijungus, pasikeitus paskyrai, nutrūkus ryšiui ar pasibaigus sesijai jie pašalinami. Viešo katalogo kopija lieka įrenginyje.
+
+Asmeninis katalogas įkeliamas prisijungus arba atkūrus sesiją, taip pat ir po ryšio sutrikimo. Jis atnaujinamas grįžus į naršyklės skirtuką, pasirinkus „Atnaujinti katalogą“, sukūrus, pakeitus ar ištrynus įrašą, pateikus arba atšaukus viešinimo prašymą. Kiti atverti skirtukai gauna pranešimą apie pakeitimą ir įrašus atsisiunčia patys. Atveriant dainą, grįžtant į sąrašą, keičiant skyrius ar ieškant naudojami atmintyje esantys duomenys.
 
 ## Dainų viešinimas
 
 1. Registruotas naudotojas atveria savo dainą ir spaudžia „Pateikti viešinimui“. Jei pateikėjas privatus, galima pasirinkti jau viešą pateikėją arba kartu pasiūlyti naują. Vardas pateikiamas visada, gimimo metus, gyvenamąją vietą ir nuotrauką reikia pasirinkti atskirai. Peržiūrėkite ir dainos tekstą, vietą bei nuorodas. Pažymėję, kad turite teisę viešinti medžiagą, pateikite prašymą.
 2. Kol laukiama sprendimo, prašymą galima atšaukti. Kad galėtumėte pakeisti kartu pateiktą pateikėją, atšaukite visus su juo susijusius laukiančius prašymus. Kelioms to paties pateikėjo dainoms naudojami pirmame aktyviame prašyme pasirinkti duomenys.
 3. Moderatorius meniu pasirenka „Moderavimas“. Prašymus galima filtruoti pagal būseną, dainą ar pateikėją. Atvėrus prašymą, galima abu įrašus patvirtinti kartu, susieti dainą su esamu viešu pateikėju arba atmesti prašymą. Prieš susiedami patikrinkite, ar tai tas pats žmogus. Vienodas vardas nėra pakankamas pagrindas. Atmetant būtina nurodyti priežastį. Pastabą matys dainos savininkas. Moderatorius negali peržiūrėti ar tvirtinti savo ankstesnių prašymų.
-4. Savininkas dainos puslapyje mato būseną, datą ir pastabą. Atmestą dainą galima pataisyti ir pateikti iš naujo. „Patvirtinta“ reiškia, kad sprendimas priimtas. „Paskelbta“ atsiranda atnaujinus katalogo failus. Būsenos tikrinamos grįžus į programą, atvėrus dainą arba pasirinkus „Atnaujinti katalogą“.
+4. Savininkas dainos puslapyje mato būseną, datą ir pastabą. Atmestą dainą galima pataisyti ir pateikti iš naujo. „Patvirtinta“ reiškia, kad sprendimas priimtas. „Paskelbta“ atsiranda atnaujinus katalogo failus. Moderatoriaus sprendimai matomi po artimiausio asmeninio katalogo atnaujinimo. Norėdami patikrinti būseną iškart, meniu pasirinkite „Atnaujinti katalogą“.
 5. „Visi“ rodo asmeninį originalą vieną kartą, „Vieši“ rodo paskelbtą kopiją, „Mano“ rodo asmeninę dainą. Redaguojant ar trinant originalą viešas įrašas nepasikeičia. Paskelbtų įrašų taisymas, pašalinimas, atskiras pateikėjų ir albumų viešinimas į šį etapą neįtraukti.
 
 ## Viešinimo API ir diegimas

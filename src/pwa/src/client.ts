@@ -37,7 +37,6 @@ export async function personalChanged() {
 
 export function usePersonalCatalog() {
   const { user } = useAuth()
-  const { pathname } = useLocation()
   const owner = user?.role === 'User' ? user.id : undefined
   const toast = useToast()
   const [snapshot, setSnapshot] = useState<{ owner: number, version: number, failed: boolean }>()
@@ -86,9 +85,6 @@ export function usePersonalCatalog() {
       toast.dismiss('personal')
     }
   }, [owner, toast])
-  useEffect(() => {
-    if (pathname === '/dainos' || /^\/dainos\/mano\/\d+$/.test(pathname)) void reloadPersonal()
-  }, [pathname])
   return owner && snapshot?.owner === owner ? snapshot : undefined
 }
 
